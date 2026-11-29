@@ -765,8 +765,11 @@ function effacerEvacuation() {
 // est arrêtée.
 // « points » : un point par agent, à dessiner sur le calque (position sur le plan, et
 // vrai s'il est en fauteuil).
-// « enCours » : vrai pendant qu'un pas est demandé au serveur, jusqu'à sa réponse.
-const lecture = {creee: false, minuteur: null, points: [], enCours: false};
+// « pasEnRoute » : la demande d'un pas envoyée au serveur, tant qu'elle n'a pas reçu
+// sa réponse ; null sinon.
+// « numero » : augmente à chaque création ou effacement ; une réponse arrivée après
+// un changement de numéro vient de l'ancienne simulation, on ne l'affiche pas.
+const lecture = {creee: false, minuteur: null, points: [], pasEnRoute: null, numero: 0};
 
 // Écart entre deux agents qui font la queue, en unités du plan.
 const ECART_DANS_LA_QUEUE = 6;
@@ -914,8 +917,25 @@ function afficherSimulation(resultat) {
 // ensuite à chaque pas.
 async function creerSimulation() {
   arreterLecture();
+  // Les réponses des pas de l'ancienne simulation ne doivent plus s'afficher.
+  lecture.numero = lecture.numero + 1;
+  // Un pas est encore en route : on attend que le serveur l'ait joué. Sinon, il
+  // risquerait de tomber sur la nouvelle simulation.
+  if (lecture.pasEnRoute !== null) {
+    await lecture.pasEnRoute;
+  }
+
+  // Il arrive au plus un visiteur par pas d'une seconde, donc 60 par minute au plus
+  // (demande.py). Au-delà, on ramène le champ à 60 pour que l'écran dise la vérité.
+  const champArrivees = document.getElementById("sim-arrivees");
+  let arrivees = Number(champArrivees.value);
+  if (arrivees > 60) {
+    arrivees = 60;
+    champArrivees.value = 60;
+  }
+
   const demande = {
-    arrivees_par_minute: Number(document.getElementById("sim-arrivees").value),
+    arrivees_par_minute: arrivees,
     part_pmr: Number(document.getElementById("sim-pmr").value)
   };
   const reponse = await fetch("/api/simulation/creer", {
@@ -935,13 +955,19 @@ async function jouerUnPas() {
   }
   // Le pas précédent n'a pas encore répondu : on attend. Sinon deux réponses
   // pourraient se croiser, et la plus ancienne s'afficherait en dernier.
-  if (lecture.enCours) {
+  if (lecture.pasEnRoute !== null) {
     return;
   }
-  lecture.enCours = true;
-  const reponse = await fetch("/api/simulation/pas", {method: "POST"});
-  afficherSimulation(await reponse.json());
-  lecture.enCours = false;
+  const numero = lecture.numero;
+  lecture.pasEnRoute = fetch("/api/simulation/pas", {method: "POST"});
+  const reponse = await lecture.pasEnRoute;
+  const resultat = await reponse.json();
+  lecture.pasEnRoute = null;
+  // La simulation a été recréée ou effacée pendant ce pas : la réponse est périmée.
+  if (numero !== lecture.numero) {
+    return;
+  }
+  afficherSimulation(resultat);
 }
 
 // Bouton « Lecture » : lance ou arrête la lecture automatique.
@@ -965,6 +991,8 @@ function arreterLecture() {
 // Efface la simulation du plan.
 function effacerSimulation() {
   arreterLecture();
+  // La réponse d'un pas encore en route ne doit pas redessiner la simulation effacée.
+  lecture.numero = lecture.numero + 1;
   lecture.creee = false;
   for (const element of cy.elements()) {
     element.removeClass("simule");

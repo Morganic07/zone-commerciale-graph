@@ -189,7 +189,7 @@ Chaque visiteur est un agent : il a un profil (valide ou PMR), un sas d'arrivée
 
 **Invariants vérifiés à chaque pas** par les tests : `o_v ≤ c_v` et `φ_e ≤ c_e · Δt`. **Conservation** : agents créés = agents présents + agents repartis + agents sauvés.
 
-**Demande** (`demande.py`) : arrivée à un sas, choix d'une station puis de 1 à 3 modules, visite d'une durée aléatoire, départ par un sas. La part de PMR est réglable. Choix de l'utilisateur (2026-11-29) : le sas d'arrivée est tiré au sort uniformément parmi tous les sas ; le visiteur repart par son sas d'arrivée, où son vaisseau est amarré ; les arrivées suivent un rythme régulier (`arrivées par minute / 60` par pas, cumulé jusqu'à faire un visiteur entier).
+**Demande** (`demande.py`) : arrivée à un sas, choix d'une station puis de 1 à 3 modules, visite d'une durée aléatoire, départ par un sas. La part de PMR est réglable. Choix de l'utilisateur (2026-11-29) : le sas d'arrivée est tiré au sort uniformément parmi tous les sas ; le visiteur repart par son sas d'arrivée, où son vaisseau est amarré ; à chaque pas, un visiteur arrive avec la probabilité `arrivées par minute / 60`, d'où 60 arrivées par minute au plus (code simplifié, 2026-11-29). Son sas d'arrivée est ajouté en fin de sa liste de lieux : le retour se traite comme une visite de plus, et il repart dès qu'il atteint ce dernier lieu.
 
 **Routage** : par défaut, le critère « moins encombré ». Un agent PMR n'emprunte que des arêtes `pmr`. L'itinéraire est recalculé quand l'objectif change ou que le graphe de navigation est modifié.
 
@@ -265,7 +265,9 @@ Le plan de A doit contenir, et un test le vérifie :
 
 Toutes les arêtes sont bidirectionnelles, et il n'y a pas de capsule de sauvetage (décision du 2026-11-20).
 
-Les deux stations simples, B et C, comptent au moins 12 nœuds et 2 sas chacune. Chacune des trois stations a au moins 2 passages non PMR, tous contournables : le réseau entier reste accessible en fauteuil (décision du 2026-11-20). Le réseau comporte 3 stations, reliées par des tunnels entre leurs sas ; les sas sont les nœuds sources.
+Les deux stations simples, B et C, comptent au moins 12 nœuds et 2 sas chacune. Chacune des trois stations a au moins 2 passages non PMR, tous contournables : le réseau entier reste accessible en fauteuil (décision du 2026-11-20).
+
+**Attention, cette accessibilité est obligatoire.** La simulation (story 5.2) suppose qu'un visiteur en fauteuil trouve toujours un chemin, de n'importe quel sas vers n'importe quel module, et retour. Le code ne le vérifie pas (aucun garde-fou, règle du projet) : si un plan rend un module inaccessible en fauteuil, son chemin est vide et la simulation s'arrête sur une erreur (`IndexError` dans `simulation.py` ou `demande.py`). Après toute modification d'un plan, en particulier du plan définitif de A (story 2.4), vérifier que chaque module reste accessible en fauteuil depuis chaque sas. Le réseau comporte 3 stations, reliées par des tunnels entre leurs sas ; les sas sont les nœuds sources.
 
 ## 7. Graphe des propriétés (partie 4)
 

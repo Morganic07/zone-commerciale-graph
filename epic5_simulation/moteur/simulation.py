@@ -29,12 +29,12 @@ class Agent:
     Quand la liste est vide, il est arrivé.
     `noeud` : le nœud où il est, ou celui qu'il vient de quitter s'il est sur une arête
     ("" tant qu'il n'est entré dans aucun nœud).
-    `modules`, `sas` et `temps_de_visite` servent à sa visite (demande.py).
+    `lieux`, `sas` et `temps_de_visite` servent à sa visite (demande.py).
     """
 
     pmr: bool  # vrai pour une personne en fauteuil roulant
     chemin: list
-    modules: list  # les modules à visiter après celui vers lequel il marche
+    lieux: list  # où il ira ensuite : ses derniers modules, puis son sas
     sas: str  # son sas d'arrivée, où son vaisseau est amarré : il repart par là
     temps_de_visite: int = 0  # secondes à passer dans le module où il va
     noeud: str = ""
@@ -53,7 +53,6 @@ class Simulation:
     agents: list
     crees: int = 0  # visiteurs arrivés depuis le début
     repartis: int = 0  # visiteurs repartis par leur sas
-    arrivees_a_venir: float = 0  # part d'arrivée accumulée, pas encore un visiteur entier
 
 
 def creer_simulation(reseau, vitesse_valide, vitesse_pmr):

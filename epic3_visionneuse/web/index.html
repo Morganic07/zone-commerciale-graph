@@ -133,7 +133,8 @@
       <summary>simulation.py</summary>
       <p class="explication">
         Des visiteurs arrivent par un sas tiré au hasard, visitent 1 à 3 modules d'une
-        station tirée au hasard (de 1 à 10 minutes chacun), puis repartent par leur sas
+        station tirée au hasard, chacun pendant une durée tirée au sort (réglée dans
+        epic5_simulation/donnees/simulation.json), puis repartent par leur sas
         d'arrivée (demande.py). Chaque pas dure une seconde. Sur le plan, chaque nœud
         affiche « présents / capacité », et chaque arête le nombre de personnes qui y
         marchent ou attendent à son bout.
@@ -143,8 +144,8 @@
         Ceux qui attendent une place font la queue au bout de leur arête, ou sous leur
         sas d'arrivée.
       </p>
-      <label>Arrivées par minute
-        <input id="sim-arrivees" type="number" value="30" min="0" step="10">
+      <label>Arrivées par minute (60 au plus)
+        <input id="sim-arrivees" type="number" value="30" min="0" max="60" step="10">
       </label>
       <label>Part en fauteuil (entre 0 et 1)
         <input id="sim-pmr" type="number" value="0.1" min="0" max="1" step="0.1">
