@@ -1,4 +1,5 @@
 {
   "duree_visite_min": 60,
-  "duree_visite_max": 600
+  "duree_visite_max": 600,
+  "beta": 1
 }

@@ -52,7 +52,8 @@ graph-satellites/
 │   └── tests/
 ├── epic5_simulation/
 │   ├── moteur/                simulation.py (agents, pas de temps, capacités, admission),
-│   │                          demande.py, indicateurs.py (mesures, exports CSV), palette.py
+│   │                          demande.py, routage.py, indicateurs.py (mesures, exports CSV),
+│   │                          palette.py
 │   └── donnees/               simulation.json
 ├── epic6_incendie/moteur/     incendie.py : diffusion, détection, effets, évacuation
 ├── epic7_interface/
@@ -132,7 +133,7 @@ Champs facultatifs ajoutés, tous justifiés :
 ### 2.3 Réglages de la simulation et paramètres
 
 - `epic2_donnees/donnees/parametres.json` : les valeurs physiques, chacune avec sa source ou sa justification (§ 4.1).
-- `epic5_simulation/donnees/simulation.json` : la durée d'une visite, de `duree_visite_min` à `duree_visite_max` secondes (60 à 600 s). Le rythme d'arrivée et la part de PMR se règlent sur la page (décision de l'utilisateur, 2026-11-29).
+- `epic5_simulation/donnees/simulation.json` : la durée d'une visite, de `duree_visite_min` à `duree_visite_max` secondes (60 à 600 s), et `beta`, le β du critère « moins encombré » (1 : une arête pleine compte double, décision de l'utilisateur, 2026-11-29). Le rythme d'arrivée et la part de PMR se règlent sur la page (décision de l'utilisateur, 2026-11-29).
 - La page démarre une simulation unique, dont l'affluence se règle au curseur (visiteurs par minute pour tout le réseau, répartis entre les sas dans les proportions de départ). Le feu se déclenche au clic, avec α, θ₁, θ₂, δ et le mode de connaissance réglés dans le panneau.
 
 ## 3. Algorithmes (codés à la main)
@@ -191,7 +192,7 @@ Chaque visiteur est un agent : il a un profil (valide ou PMR), un sas d'arrivée
 
 **Demande** (`demande.py`) : arrivée à un sas, choix d'une station puis de 1 à 3 modules, visite d'une durée aléatoire, départ par un sas. La part de PMR est réglable. Choix de l'utilisateur (2026-11-29) : le sas d'arrivée est tiré au sort uniformément parmi tous les sas ; le visiteur repart par son sas d'arrivée, où son vaisseau est amarré ; à chaque pas, un visiteur arrive avec la probabilité `arrivées par minute / 60`, d'où 60 arrivées par minute au plus (code simplifié, 2026-11-29). Son sas d'arrivée est ajouté en fin de sa liste de lieux : le retour se traite comme une visite de plus, et il repart dès qu'il atteint ce dernier lieu.
 
-**Routage** : par défaut, le critère « moins encombré ». Un agent PMR n'emprunte que des arêtes `pmr`. L'itinéraire est recalculé quand l'objectif change ou que le graphe de navigation est modifié.
+**Routage** (`routage.py`) : par défaut, le critère « moins encombré ». Un agent PMR n'emprunte que des arêtes `pmr`. L'itinéraire est recalculé quand l'objectif change ou que le graphe de navigation est modifié. Mise en œuvre (décision de l'utilisateur, 2026-11-29) : une seule règle, le visiteur recalcule la fin de son chemin à chaque nœud, juste avant d'en repartir, sur le graphe du moment ; un nœud ou une arête bloqués sont ainsi contournés sans détecter le changement. Le pas se joue donc en trois étapes séparées (`avancer`, `entrer`, puis recalcul, puis `partir`). τ_e est celui du dernier pas, φ_e / (c_e · Δt) : il compte les entrées sur l'arête, pas la file d'attente à son bout. Seuls les visiteurs dans un nœud se réorientent ; un visiteur déjà engagé sur une arête qui se bloque relève de l'incendie (§ 5.4). **À traiter à l'epic 6** : si le nœud où se trouve un visiteur, ou le lieu où il va, devient bloqué, il n'a plus aucun chemin ; Dijkstra renvoie un chemin vide et le code s'arrête sur une erreur (`IndexError` dans `rerouter` ou `faire_visiter`), faute de garde-fou (règle du projet). L'incendie devra donc décider du sort de ces visiteurs (piégés, changement de destination) avant de bloquer un nœud.
 
 ### 4.3 Taux d'occupation et couleurs
 

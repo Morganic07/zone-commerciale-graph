@@ -2,16 +2,18 @@
 Demande : les visiteurs arrivent par un sas, visitent 1 à 3 modules d'une station,
 puis repartent par leur sas d'arrivée, où leur vaisseau est amarré.
 
-Le déplacement (avancer, attendre une place) est dans simulation.py.
+Le déplacement (avancer, attendre une place) est dans simulation.py, le choix du
+chemin dans routage.py.
 
 Les réglages sont un dictionnaire : « arrivees_par_minute » (60 au plus), « part_pmr »
-(entre 0 et 1), « duree_visite_min » et « duree_visite_max » (en secondes).
+(entre 0 et 1), « duree_visite_min » et « duree_visite_max » (en secondes), et « beta »
+(le poids de l'encombrement dans le choix du chemin, routage.py).
 """
 
 import random
 
-from epic4_algorithmes.moteur.chemins import chemin_pmr, plus_court_chemin
-from epic5_simulation.moteur.simulation import DUREE_DU_PAS, Agent, pas
+from epic5_simulation.moteur.routage import itineraire, rerouter
+from epic5_simulation.moteur.simulation import DUREE_DU_PAS, Agent, avancer, entrer, partir
 
 
 def tirer_les_modules(station):
@@ -41,10 +43,8 @@ def nouveau_visiteur(simulation, reseau, reglages):
 
     # Il part tout de suite vers son premier module.
     premier_module = lieux.pop(0)
-    if en_fauteuil:
-        chemin, cout = chemin_pmr(reseau, sas_d_arrivee, premier_module)
-    else:
-        chemin, cout = plus_court_chemin(reseau, sas_d_arrivee, premier_module)
+    beta = reglages["beta"]
+    chemin = itineraire(simulation, reseau, beta, en_fauteuil, sas_d_arrivee, premier_module)
 
     duree_min = reglages["duree_visite_min"]
     duree_max = reglages["duree_visite_max"]
@@ -95,10 +95,8 @@ def faire_visiter(simulation, reseau, reglages):
             restent.append(agent)
         else:
             lieu_suivant = agent.lieux.pop(0)
-            if agent.pmr:
-                chemin, cout = chemin_pmr(reseau, agent.noeud, lieu_suivant)
-            else:
-                chemin, cout = plus_court_chemin(reseau, agent.noeud, lieu_suivant)
+            beta = reglages["beta"]
+            chemin = itineraire(simulation, reseau, beta, agent.pmr, agent.noeud, lieu_suivant)
             # Le chemin commence par le nœud où il est déjà : on le retire.
             chemin.pop(0)
             agent.chemin = chemin
@@ -112,8 +110,14 @@ def faire_visiter(simulation, reseau, reglages):
 
 
 def pas_avec_visiteurs(simulation, reseau, reglages):
-    """Un pas de temps complet : arrivées, déplacements (simulation.py), visites.
+    """Un pas de temps complet (PLAN.md § 4.2) : arrivées, déplacements (simulation.py),
+    avec le choix du chemin juste avant de partir (routage.py), puis visites.
     Complexité : O(A + D·(V² + E)), A agents, dont D lancent un Dijkstra pendant ce pas."""
     faire_arriver(simulation, reseau, reglages)
-    pas(simulation)
+    avancer(simulation)
+    entrer(simulation)
+    # Entre « entrer » et « partir » : un visiteur qui vient d'entrer dans un nœud
+    # choisit son chemin avant d'en ressortir.
+    rerouter(simulation, reseau, reglages)
+    partir(simulation)
     faire_visiter(simulation, reseau, reglages)

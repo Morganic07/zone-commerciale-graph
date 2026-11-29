@@ -135,9 +135,10 @@
         Des visiteurs arrivent par un sas tiré au hasard, visitent 1 à 3 modules d'une
         station tirée au hasard, chacun pendant une durée tirée au sort (réglée dans
         epic5_simulation/donnees/simulation.json), puis repartent par leur sas
-        d'arrivée (demande.py). Chaque pas dure une seconde. Sur le plan, chaque nœud
-        affiche « présents / capacité », et chaque arête le nombre de personnes qui y
-        marchent ou attendent à son bout.
+        d'arrivée (demande.py). À chaque nœud, un visiteur recalcule son chemin le moins
+        encombré, sans arête interdite s'il est en fauteuil (routage.py). Chaque pas
+        dure une seconde. Sur le plan, chaque nœud affiche « présents / capacité », et
+        chaque arête le nombre de personnes qui y marchent ou attendent à son bout.
       </p>
       <p class="explication">
         Chaque visiteur est un point noir ; un visiteur en fauteuil, un carré orange.

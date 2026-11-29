@@ -10,8 +10,10 @@ Un agent est toujours dans l'un de ces trois états :
 - un nœud ne contient jamais plus de personnes que sa capacité (o_v ≤ c_v) ;
 - une arête ne laisse pas entrer plus de c_e · Δt personnes par pas (φ_e ≤ c_e · Δt).
 
-Ce fichier ne fait que déplacer les agents. Leur arrivée, leurs visites et leur départ
-sont dans demande.py.
+Un pas se joue en trois étapes : avancer, entrer, partir. Ce fichier ne fait que
+déplacer les agents : leur arrivée, leurs visites et leur départ sont dans demande.py,
+le choix de leur chemin dans routage.py, et l'ordre des étapes dans
+pas_avec_visiteurs (demande.py).
 """
 
 import random
@@ -51,6 +53,7 @@ class Simulation:
     noeuds: dict  # identifiant → nœud
     aretes: dict  # (départ, arrivée) → arête
     agents: list
+    taux: dict  # « source|cible » → τ_e du dernier pas (absente : personne n'y est entré)
     crees: int = 0  # visiteurs arrivés depuis le début
     repartis: int = 0  # visiteurs repartis par leur sas
 
@@ -80,19 +83,13 @@ def creer_simulation(reseau, vitesse_valide, vitesse_pmr):
         noeuds=noeuds,
         aretes=aretes,
         agents=[],
+        taux={},
     )
 
 
-def pas(simulation):
-    """Joue un pas de temps, en trois étapes (PLAN.md § 4.2).
-
-    Complexité : O(A), A agents (chaque étape parcourt les agents une fois).
-    """
-    # On mélange les agents : quand la place manque, les premiers de la liste passent.
-    # C'est donc le hasard qui décide qui passe.
-    random.shuffle(simulation.agents)
-
-    # 1. Chaque agent sur une arête avance de v · Δt. Au bout, il passe en attente.
+def avancer(simulation):
+    """Étape 1 d'un pas : chaque agent sur une arête avance de v · Δt. Au bout, il passe
+    en attente. Complexité : O(A), A agents."""
     for agent in simulation.agents:
         if agent.etat == "arete":
             if agent.pmr:
@@ -105,7 +102,14 @@ def pas(simulation):
             if agent.position >= arete.longueur:
                 agent.etat = "attente"
 
-    # 2. Chaque agent en attente entre dans le nœud suivant, s'il n'est pas plein.
+
+def entrer(simulation):
+    """Étape 2 d'un pas : chaque agent en attente entre dans le nœud suivant, s'il n'est
+    pas plein. Complexité : O(A), A agents."""
+    # On mélange les agents : quand la place manque, les premiers de la liste passent.
+    # C'est donc le hasard qui décide qui entre, puis qui part (étape 3).
+    random.shuffle(simulation.agents)
+
     for agent in simulation.agents:
         if agent.etat == "attente":
             suivant = simulation.noeuds[agent.chemin[0]]
@@ -114,21 +118,32 @@ def pas(simulation):
                 agent.noeud = agent.chemin.pop(0)
                 agent.etat = "noeud"
 
-    # 3. Chaque agent dans un nœud prend l'arête suivante, si elle a encore de la place
-    # pour ce pas. Un agent arrivé au bout de son chemin reste dans son nœud.
+
+def partir(simulation):
+    """Étape 3 d'un pas : chaque agent dans un nœud prend l'arête suivante, si elle a
+    encore de la place pour ce pas. Un agent arrivé au bout de son chemin reste dans son
+    nœud. Complexité : O(A), A agents.
+
+    Calcule aussi le taux d'occupation de chaque arête, τ_e = φ_e / (c_e · Δt), gardé
+    dans `simulation.taux` pour le routage (routage.py).
+    """
     # `entrees` compte les entrées de ce pas sur chaque arête (φ_e). Les deux sens d'une
-    # arête comptent ensemble, sous la même clé (source, cible).
+    # arête comptent ensemble, sous la même clé « source|cible », dans l'ordre du fichier.
     entrees = {}
+    taux = {}
     for agent in simulation.agents:
         if agent.etat == "noeud" and len(agent.chemin) > 0:
             arete = simulation.aretes[(agent.noeud, agent.chemin[0])]
-            cle = (arete.source, arete.cible)
+            cle = arete.source + "|" + arete.cible
             if cle not in entrees:
                 entrees[cle] = 0
 
             if entrees[cle] + 1 <= arete.capacite_max * DUREE_DU_PAS:
                 entrees[cle] = entrees[cle] + 1
+                taux[cle] = entrees[cle] / (arete.capacite_max * DUREE_DU_PAS)
                 depart = simulation.noeuds[agent.noeud]
                 depart.occupation = depart.occupation - 1
                 agent.etat = "arete"
                 agent.position = 0
+
+    simulation.taux = taux
