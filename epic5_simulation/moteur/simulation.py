@@ -9,12 +9,13 @@ Un agent est toujours dans l'un de ces trois états :
 À chaque pas, deux règles de la consigne sont respectées :
 - un nœud ne contient jamais plus de personnes que sa capacité (o_v ≤ c_v) ;
 - une arête ne laisse pas entrer plus de c_e · Δt personnes par pas (φ_e ≤ c_e · Δt).
+
+Ce fichier ne fait que déplacer les agents. Leur arrivée, leurs visites et leur départ
+sont dans demande.py.
 """
 
 import random
 from dataclasses import dataclass
-
-from epic4_algorithmes.moteur.chemins import chemin_pmr, plus_court_chemin
 
 # Durée d'un pas de temps, en secondes (Δt, PLAN.md § 4.1).
 DUREE_DU_PAS = 1
@@ -28,10 +29,14 @@ class Agent:
     Quand la liste est vide, il est arrivé.
     `noeud` : le nœud où il est, ou celui qu'il vient de quitter s'il est sur une arête
     ("" tant qu'il n'est entré dans aucun nœud).
+    `modules`, `sas` et `temps_de_visite` servent à sa visite (demande.py).
     """
 
     pmr: bool  # vrai pour une personne en fauteuil roulant
     chemin: list
+    modules: list  # les modules à visiter après celui vers lequel il marche
+    sas: str  # son sas d'arrivée, où son vaisseau est amarré : il repart par là
+    temps_de_visite: int = 0  # secondes à passer dans le module où il va
     noeud: str = ""
     etat: str = "attente"  # « noeud », « arete » ou « attente »
     position: float = 0  # mètres parcourus sur l'arête
@@ -46,6 +51,9 @@ class Simulation:
     noeuds: dict  # identifiant → nœud
     aretes: dict  # (départ, arrivée) → arête
     agents: list
+    crees: int = 0  # visiteurs arrivés depuis le début
+    repartis: int = 0  # visiteurs repartis par leur sas
+    arrivees_a_venir: float = 0  # part d'arrivée accumulée, pas encore un visiteur entier
 
 
 def creer_simulation(reseau, vitesse_valide, vitesse_pmr):
@@ -74,36 +82,6 @@ def creer_simulation(reseau, vitesse_valide, vitesse_pmr):
         aretes=aretes,
         agents=[],
     )
-
-
-def ajouter_visiteurs(simulation, reseau, nombre, part_pmr):
-    """Crée `nombre` visiteurs. Chacun part d'un sas tiré au sort vers un module tiré au
-    sort, et il est en fauteuil avec la probabilité `part_pmr`.
-
-    Son chemin, calculé une seule fois par Dijkstra, est la liste des nœuds du sas au
-    module, par exemple ["A:A1", "A:A2", "A:A5", "A:A6"].
-    """
-    sas = []
-    modules = []
-    for identifiant in simulation.noeuds:
-        type_du_noeud = simulation.noeuds[identifiant].type
-        if type_du_noeud == "sortie":
-            sas.append(identifiant)
-        if type_du_noeud == "module" or type_du_noeud == "sanitaire":
-            modules.append(identifiant)
-
-    for numero in range(nombre):
-        depart = random.choice(sas)
-        arrivee = random.choice(modules)
-        en_fauteuil = random.random() < part_pmr
-
-        if en_fauteuil:
-            chemin, cout = chemin_pmr(reseau, depart, arrivee)
-        else:
-            chemin, cout = plus_court_chemin(reseau, depart, arrivee)
-
-        # Le visiteur attend devant son sas : il entrera s'il y a de la place.
-        simulation.agents.append(Agent(pmr=en_fauteuil, chemin=chemin))
 
 
 def pas(simulation):

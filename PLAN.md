@@ -82,7 +82,12 @@ graph-satellites/
 
 On reprend **exactement le format imposé** (section 2.3 de la consigne) : liste `noeuds` et liste `aretes`, avec les champs imposés. L'exemple de la consigne doit se charger. (La réécriture à l'identique a été abandonnée le 2026-11-24 : le programme ne réécrit jamais de fichier.)
 
-**Valeurs de `type` : un seul écart à la consigne** (décision du 2026-11-20). `type` vaut `module`, `sanitaire`, `carrefour` ou `sortie` : la valeur `module` remplace le `magasin` de la consigne, plus réaliste dans une station spatiale. Les trois autres valeurs sont celles de la consigne. Le programme ne valide pas les valeurs : un fichier au format de la consigne (avec `magasin`) se charge toujours, mais ses magasins ne seront pas reconnus comme des modules à visiter. **Écart à justifier dans le rapport** (story 9.2).
+**Valeurs de `type` : trois valeurs au lieu des quatre de la consigne** (décisions de l'utilisateur, 2026-11-20 et 2026-11-29). La consigne impose `type ∈ {magasin, sanitaire, carrefour, sortie}`. Nous employons `module`, `carrefour` et `sas` :
+- `module` remplace `magasin`, plus réaliste dans une station spatiale (2026-11-20) ;
+- `sanitaire` est fondu dans `module` (2026-11-29) : un module d'hygiène se visite comme les autres, et rien dans la simulation ne le distingue ;
+- `sas` remplace `sortie` (2026-11-29) : un sas est à la fois l'entrée et la sortie d'une station (les visiteurs y arrivent et en repartent).
+
+Le champ `statut` garde les valeurs de la consigne : un sas a le statut `sortie`. Le programme ne valide pas les valeurs : un fichier au format de la consigne se charge toujours, mais ses magasins et ses sorties ne seront pas reconnus comme modules et comme sas. **Écarts à justifier dans le rapport** (story 9.2).
 
 Champs facultatifs ajoutés, tous justifiés :
 - `x`, `y` sur les nœuds : la position sur le plan, pour l'affichage ;
@@ -127,7 +132,7 @@ Champs facultatifs ajoutés, tous justifiés :
 ### 2.3 Réglages de la simulation et paramètres
 
 - `epic2_donnees/donnees/parametres.json` : les valeurs physiques, chacune avec sa source ou sa justification (§ 4.1).
-- `epic5_simulation/donnees/simulation.json` : réglages de départ (rythme d'arrivée par source, part de PMR, durée des visites, β).
+- `epic5_simulation/donnees/simulation.json` : la durée d'une visite, de `duree_visite_min` à `duree_visite_max` secondes (60 à 600 s). Le rythme d'arrivée et la part de PMR se règlent sur la page (décision de l'utilisateur, 2026-11-29).
 - La page démarre une simulation unique, dont l'affluence se règle au curseur (visiteurs par minute pour tout le réseau, répartis entre les sas dans les proportions de départ). Le feu se déclenche au clic, avec α, θ₁, θ₂, δ et le mode de connaissance réglés dans le panneau.
 
 ## 3. Algorithmes (codés à la main)
@@ -184,7 +189,7 @@ Chaque visiteur est un agent : il a un profil (valide ou PMR), un sas d'arrivée
 
 **Invariants vérifiés à chaque pas** par les tests : `o_v ≤ c_v` et `φ_e ≤ c_e · Δt`. **Conservation** : agents créés = agents présents + agents repartis + agents sauvés.
 
-**Demande** : arrivée à un sas, choix d'une station puis de 1 à 3 modules, visite d'une durée aléatoire, départ par un sas. La part de PMR est réglable.
+**Demande** (`demande.py`) : arrivée à un sas, choix d'une station puis de 1 à 3 modules, visite d'une durée aléatoire, départ par un sas. La part de PMR est réglable. Choix de l'utilisateur (2026-11-29) : le sas d'arrivée est tiré au sort uniformément parmi tous les sas ; le visiteur repart par son sas d'arrivée, où son vaisseau est amarré ; les arrivées suivent un rythme régulier (`arrivées par minute / 60` par pas, cumulé jusqu'à faire un visiteur entier).
 
 **Routage** : par défaut, le critère « moins encombré ». Un agent PMR n'emprunte que des arêtes `pmr`. L'itinéraire est recalculé quand l'objectif change ou que le graphe de navigation est modifié.
 
@@ -251,7 +256,7 @@ Tous s'exportent en CSV pour le rapport.
 
 Le plan de A doit contenir, et un test le vérifie :
 - au moins 2 sas (sorties, qui sont aussi les points d'arrivée), situés aux deux extrémités de la station ;
-- au moins 6 modules (type `module`) et 1 module d'hygiène (type `sanitaire`) ;
+- au moins 7 modules (type `module`), dont un module d'hygiène, A9 (il n'a plus de type à part depuis le 2026-11-29) ;
 - au moins un cycle, pour qu'il existe des chemins alternatifs ;
 - au moins un goulot : une écoutille étroite sur un passage fréquenté ;
 - au moins une arête non PMR, contournable par un chemin PMR plus long ;

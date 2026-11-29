@@ -8,17 +8,18 @@ from dataclasses import dataclass
 
 @dataclass
 class Noeud:
-    """Un module (type « module », qui remplace le « magasin » de la consigne),
-    un module d'hygiène (« sanitaire »), une jonction (« carrefour ») ou un sas
-    (« sortie »)."""
+    """Un nœud d'une station : un module (« module », qu'on visite), une jonction
+    (« carrefour ») ou un sas (« sas »), par où l'on entre dans la station et par où
+    l'on en sort. Ces trois valeurs remplacent celles de la consigne (magasin, sanitaire,
+    carrefour, sortie) : voir PLAN.md § 2.1."""
 
     id: str
-    type: str
+    type: str  # « module », « carrefour » ou « sas »
     capacite_max: int  # nombre maximal de personnes
     occupation: int  # nombre de personnes présentes
     capteur_fumee: bool
     niveau_fumee: float  # entre 0 et 100
-    statut: str  # « libre », « enfumé », « bloqué » ou « sortie »
+    statut: str  # « libre », « enfumé », « bloqué » ou « sortie » (celui des sas)
     x: float = 0  # position sur le plan (0 si le fichier n'en donne pas)
     y: float = 0
 

@@ -187,9 +187,9 @@ function creerElements(reseau) {
     elements.push({data: {id: station.id, label: "Station " + station.id}, classes: "station"});
 
     for (const noeud of station.noeuds) {
-      // Les sas (type « sortie ») sont les nœuds sources : ils sont dessinés en jaune.
+      // Les sas sont les nœuds sources : ils sont dessinés en jaune.
       let classe = "";
-      if (noeud.type === "sortie") {
+      if (noeud.type === "sas") {
         classe = "source";
       }
       // La position d'un nœud est donnée dans le plan de sa station :
@@ -765,7 +765,8 @@ function effacerEvacuation() {
 // est arrêtée.
 // « points » : un point par agent, à dessiner sur le calque (position sur le plan, et
 // vrai s'il est en fauteuil).
-const lecture = {creee: false, minuteur: null, points: []};
+// « enCours » : vrai pendant qu'un pas est demandé au serveur, jusqu'à sa réponse.
+const lecture = {creee: false, minuteur: null, points: [], enCours: false};
 
 // Écart entre deux agents qui font la queue, en unités du plan.
 const ECART_DANS_LA_QUEUE = 6;
@@ -903,16 +904,18 @@ function afficherSimulation(resultat) {
   const compteurs = resultat.compteurs;
   document.getElementById("sim-resultat").textContent = "Pas " + resultat.pas
     + " (" + resultat.pas + " s)\n"
-    + compteurs.noeud + " dans un nœud, dont " + compteurs.arrives + " arrivés\n"
+    + compteurs.crees + " arrivés depuis le début, " + compteurs.repartis + " repartis\n"
+    + compteurs.noeud + " dans un nœud, dont " + compteurs.en_visite + " en visite\n"
     + compteurs.arete + " en marche sur une arête\n"
     + compteurs.attente + " en attente d'une place";
 }
 
-// Envoie les réglages au serveur, qui crée la simulation et ses visiteurs.
+// Envoie les réglages au serveur, qui crée la simulation. Les visiteurs arrivent
+// ensuite à chaque pas.
 async function creerSimulation() {
   arreterLecture();
   const demande = {
-    visiteurs: Number(document.getElementById("sim-visiteurs").value),
+    arrivees_par_minute: Number(document.getElementById("sim-arrivees").value),
     part_pmr: Number(document.getElementById("sim-pmr").value)
   };
   const reponse = await fetch("/api/simulation/creer", {
@@ -930,8 +933,15 @@ async function jouerUnPas() {
   if (!lecture.creee) {
     return;
   }
+  // Le pas précédent n'a pas encore répondu : on attend. Sinon deux réponses
+  // pourraient se croiser, et la plus ancienne s'afficherait en dernier.
+  if (lecture.enCours) {
+    return;
+  }
+  lecture.enCours = true;
   const reponse = await fetch("/api/simulation/pas", {method: "POST"});
   afficherSimulation(await reponse.json());
+  lecture.enCours = false;
 }
 
 // Bouton « Lecture » : lance ou arrête la lecture automatique.

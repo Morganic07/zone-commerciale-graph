@@ -123,7 +123,7 @@ Une story par question de la consigne (§ 4) :
 - [ ] **9.1 Chaîne de production.** `epic9_rapport/rapport.md`, scripts qui génèrent les figures, construction du PDF par pandoc.
   *Critère :* une seule commande produit `epic9_rapport/build/rapport.pdf` avec ses figures ; le dépôt est poussé sur un dépôt distant accessible au correcteur, et le rapport en donne le lien (livrable de la consigne § 5).
 - [ ] **9.2 Modélisation.** Transposition du sujet et sa table de correspondance, formats, plan des stations, accessibilité, palette et seuils justifiés, choix des agents.
-  *Critère :* chaque écart à la consigne est justifié en toutes lettres (sujet transposé, agents, palette à 5 niveaux, champs ajoutés, type `module` au lieu de `magasin`, sas comme nœuds sources, définition de l'accessibilité) ; les hypothèses sur les valeurs physiques sont listées à part.
+  *Critère :* chaque écart à la consigne est justifié en toutes lettres (sujet transposé, agents, palette à 5 niveaux, champs ajoutés, types `module`, `carrefour` et `sas` au lieu de `magasin`, `sanitaire`, `carrefour` et `sortie`, sas comme nœuds sources, définition de l'accessibilité) ; les hypothèses sur les valeurs physiques sont listées à part.
 - [ ] **9.3 Algorithmes.** Fonctions de coût, complexités, alternative écartée pour « moins encombré ».
   *Critère :* chaque algorithme a sa complexité justifiée ; les trois critères d'itinéraire sont illustrés sur un même trajet.
 - [ ] **9.4 Incendie.** Règles et paramètres justifiés, limite de la diffusion symétrique de la fumée ; réponses aux trois questions imposées, appuyées sur les indicateurs.

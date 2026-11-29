@@ -15,12 +15,14 @@ from epic4_algorithmes.moteur.chemins import (
     plus_court_chemin,
 )
 from epic4_algorithmes.moteur.navigation import graphe_de_navigation
-from epic5_simulation.moteur.simulation import ajouter_visiteurs, creer_simulation, pas
+from epic5_simulation.moteur.demande import pas_avec_visiteurs
+from epic5_simulation.moteur.simulation import creer_simulation
 
 # Racine du projet : serveur/ est dans epic3_visionneuse/, lui-même à la racine.
 RACINE = Path(__file__).resolve().parent.parent.parent
 RESEAU_PAR_DEFAUT = RACINE / "epic2_donnees" / "donnees" / "reseau.json"
 PARAMETRES = RACINE / "epic2_donnees" / "donnees" / "parametres.json"
+REGLAGES_SIMULATION = RACINE / "epic5_simulation" / "donnees" / "simulation.json"
 DOSSIER_WEB = RACINE / "epic3_visionneuse" / "web"
 
 
@@ -49,8 +51,9 @@ def reseau_en_dictionnaire(reseau):
 
 
 # Ce que le serveur garde en mémoire : le chemin du fichier du réseau, la simulation
-# en cours (None tant qu'on n'en a pas créé) et le nombre de pas déjà joués.
-etat = {"chemin": None, "simulation": None, "pas": 0}
+# en cours (None tant qu'on n'en a pas créé), le réseau sur lequel elle tourne, ses
+# réglages (voir demande.py) et le nombre de pas déjà joués.
+etat = {"chemin": None, "simulation": None, "reseau": None, "reglages": None, "pas": 0}
 
 
 def donner_reseau():
@@ -157,26 +160,34 @@ def charger_parametres():
 
 
 def creer_la_simulation(demande=Body()):
-    """Route POST /api/simulation/creer : crée une simulation (epic5_simulation/moteur/
-    simulation.py) sur le réseau des fichiers, avec des visiteurs de démonstration.
+    """Route POST /api/simulation/creer : crée une simulation vide (epic5_simulation/
+    moteur/simulation.py) sur le réseau des fichiers. Les visiteurs arriveront ensuite,
+    pas après pas (demande.py).
 
-    La demande contient « visiteurs » (leur nombre) et « part_pmr » (entre 0 et 1).
-    Les visiteurs et leurs chemins sont créés par ajouter_visiteurs
-    (simulation.py). Renvoie l'état de la simulation (voir etat_de_la_simulation).
+    La demande contient « arrivees_par_minute » et « part_pmr » (entre 0 et 1). La durée
+    des visites est lue dans epic5_simulation/donnees/simulation.json.
+    Renvoie l'état de la simulation (voir etat_de_la_simulation).
     """
     reseau = charger_reseau(etat["chemin"])
     parametres = charger_parametres()
     simulation = creer_simulation(reseau, parametres["vitesse_valide"], parametres["vitesse_pmr"])
-    ajouter_visiteurs(simulation, reseau, demande["visiteurs"], demande["part_pmr"])
 
+    with open(REGLAGES_SIMULATION, encoding="utf-8") as fichier:
+        reglages = json.load(fichier)
+    reglages["arrivees_par_minute"] = demande["arrivees_par_minute"]
+    reglages["part_pmr"] = demande["part_pmr"]
+
+    etat["reseau"] = reseau
+    etat["reglages"] = reglages
     etat["simulation"] = simulation
     etat["pas"] = 0
     return etat_de_la_simulation(simulation)
 
 
 def jouer_un_pas():
-    """Route POST /api/simulation/pas : joue un pas de temps et renvoie le nouvel état."""
-    pas(etat["simulation"])
+    """Route POST /api/simulation/pas : joue un pas de temps (arrivées, déplacements,
+    visites) et renvoie le nouvel état."""
+    pas_avec_visiteurs(etat["simulation"], etat["reseau"], etat["reglages"])
     etat["pas"] = etat["pas"] + 1
     return etat_de_la_simulation(etat["simulation"])
 
@@ -187,7 +198,8 @@ def etat_de_la_simulation(simulation):
     - « occupations » : pour chaque nœud, le nombre de personnes présentes ;
     - « sur_les_aretes » : pour chaque arête, le nombre de personnes qui y marchent ou
       attendent à son bout, rangé sous « source vers cible » comme dans la page ;
-    - « compteurs » : le nombre d'agents dans chaque état, et le nombre d'arrivés ;
+    - « compteurs » : le nombre d'agents dans chaque état, dont ceux en visite dans un
+      module, et le nombre de visiteurs arrivés (« crees ») et repartis depuis le début ;
     - « agents » : pour chaque agent, de quoi le dessiner (voir agent_en_dictionnaire).
     """
     occupations = {}
@@ -195,12 +207,15 @@ def etat_de_la_simulation(simulation):
         occupations[identifiant] = simulation.noeuds[identifiant].occupation
 
     sur_les_aretes = {}
-    compteurs = {"noeud": 0, "arete": 0, "attente": 0, "arrives": 0}
+    compteurs = {"noeud": 0, "arete": 0, "attente": 0, "en_visite": 0}
+    compteurs["crees"] = simulation.crees
+    compteurs["repartis"] = simulation.repartis
     for agent in simulation.agents:
         compteurs[agent.etat] = compteurs[agent.etat] + 1
-        # Arrivé : dans le dernier nœud de son chemin.
+        # En visite : au bout de son chemin, donc dans un module (un visiteur revenu à
+        # son sas repart pendant le pas où il y arrive).
         if agent.etat == "noeud" and len(agent.chemin) == 0:
-            compteurs["arrives"] = compteurs["arrives"] + 1
+            compteurs["en_visite"] = compteurs["en_visite"] + 1
 
         # Un agent qui attend devant son premier sas n'est sur aucune arête.
         sur_une_arete = agent.etat == "arete" or agent.etat == "attente"

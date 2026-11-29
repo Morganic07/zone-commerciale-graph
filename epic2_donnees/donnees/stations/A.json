@@ -1,6 +1,6 @@
 {
   "noeuds": [
-    {"id": "A1", "type": "sortie", "capacite_max": 32, "occupation": 0,
+    {"id": "A1", "type": "sas", "capacite_max": 32, "occupation": 0,
      "capteur_fumee": true, "niveau_fumee": 0, "statut": "sortie",
      "x": 0, "y": 200},
 
@@ -32,7 +32,7 @@
      "capteur_fumee": true, "niveau_fumee": 0, "statut": "libre",
      "x": 450, "y": 200},
 
-     {"id": "A9", "type": "sanitaire", "capacite_max": 24, "occupation": 0,
+     {"id": "A9", "type": "module", "capacite_max": 24, "occupation": 0,
      "capteur_fumee": true, "niveau_fumee": 0, "statut": "libre",
      "x": 450, "y": 350},
 
@@ -44,7 +44,7 @@
      "capteur_fumee": true, "niveau_fumee": 0, "statut": "libre",
      "x": 600, "y": 350},
 
-     {"id": "A12", "type": "sortie", "capacite_max": 32, "occupation": 0,
+     {"id": "A12", "type": "sas", "capacite_max": 32, "occupation": 0,
      "capteur_fumee": true, "niveau_fumee": 0, "statut": "sortie",
      "x": 750, "y": 200}
   ],

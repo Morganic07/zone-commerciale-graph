@@ -2,7 +2,7 @@
   "commentaire": "capacite_max d'un nœud : nombre maximal de personnes présentes en même temps. capacite_max d'une arête : débit maximal, en personnes par seconde (2 pour un passage ordinaire ou un sas, 1 pour un passage non PMR ; voir PLAN.md § 2.1).",
   "noeuds": [
 
-    {"id": "C1", "type": "sortie", "capacite_max": 32, "occupation": 0,
+    {"id": "C1", "type": "sas", "capacite_max": 32, "occupation": 0,
      "capteur_fumee": true, "niveau_fumee": 0, "statut": "sortie",
      "x": 0, "y": 150},
 
@@ -18,7 +18,7 @@
      "capteur_fumee": true, "niveau_fumee": 0, "statut": "libre",
      "x": 390, "y": 150},
 
-     {"id": "C5", "type": "sortie", "capacite_max": 32, "occupation": 0,
+     {"id": "C5", "type": "sas", "capacite_max": 32, "occupation": 0,
      "capteur_fumee": true, "niveau_fumee": 0, "statut": "sortie",
      "x": 520, "y": 150},
 
@@ -34,7 +34,7 @@
      "capteur_fumee": true, "niveau_fumee": 0, "statut": "libre",
      "x": 60, "y": 260},
 
-     {"id": "C9", "type": "sanitaire", "capacite_max": 24, "occupation": 0,
+     {"id": "C9", "type": "module", "capacite_max": 24, "occupation": 0,
      "capteur_fumee": true, "niveau_fumee": 0, "statut": "libre",
      "x": 200, "y": 260},
 
