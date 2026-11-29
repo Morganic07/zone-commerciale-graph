@@ -22,31 +22,31 @@
      "capteur_fumee": true, "niveau_fumee": 0, "statut": "sortie",
      "x": 520, "y": 150},
 
-     {"id": "C6", "type": "module", "capacite_max": 120, "occupation": 0,
+     {"id": "C6", "type": "module", "capacite_max": 40, "occupation": 0,
      "capteur_fumee": true, "niveau_fumee": 0, "statut": "libre",
      "x": 130, "y": 40},
 
-     {"id": "C7", "type": "module", "capacite_max": 40, "occupation": 0,
+     {"id": "C7", "type": "module", "capacite_max": 13, "occupation": 0,
      "capteur_fumee": true, "niveau_fumee": 0, "statut": "libre",
      "x": 260, "y": 40},
 
-     {"id": "C8", "type": "module", "capacite_max": 60, "occupation": 0,
+     {"id": "C8", "type": "module", "capacite_max": 20, "occupation": 0,
      "capteur_fumee": true, "niveau_fumee": 0, "statut": "libre",
      "x": 60, "y": 260},
 
-     {"id": "C9", "type": "module", "capacite_max": 24, "occupation": 0,
+     {"id": "C9", "type": "module", "capacite_max": 8, "occupation": 0,
      "capteur_fumee": true, "niveau_fumee": 0, "statut": "libre",
      "x": 200, "y": 260},
 
-     {"id": "C10", "type": "module", "capacite_max": 100, "occupation": 0,
+     {"id": "C10", "type": "module", "capacite_max": 33, "occupation": 0,
      "capteur_fumee": true, "niveau_fumee": 0, "statut": "libre",
      "x": 320, "y": 260},
 
-     {"id": "C11", "type": "module", "capacite_max": 80, "occupation": 0,
+     {"id": "C11", "type": "module", "capacite_max": 27, "occupation": 0,
      "capteur_fumee": true, "niveau_fumee": 0, "statut": "libre",
      "x": 400, "y": 270},
 
-     {"id": "C12", "type": "module", "capacite_max": 120, "occupation": 0,
+     {"id": "C12", "type": "module", "capacite_max": 40, "occupation": 0,
      "capteur_fumee": true, "niveau_fumee": 0, "statut": "libre",
      "x": 500, "y": 270}
   ],

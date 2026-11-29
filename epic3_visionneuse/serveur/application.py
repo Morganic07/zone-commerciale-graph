@@ -16,6 +16,7 @@ from epic4_algorithmes.moteur.chemins import (
 )
 from epic4_algorithmes.moteur.navigation import graphe_de_navigation
 from epic5_simulation.moteur.demande import pas_avec_visiteurs
+from epic5_simulation.moteur.palette import niveau
 from epic5_simulation.moteur.simulation import creer_simulation
 
 # Racine du projet : serveur/ est dans epic3_visionneuse/, lui-même à la racine.
@@ -195,18 +196,45 @@ def jouer_un_pas():
 def etat_de_la_simulation(simulation):
     """Ce que la page affiche :
     - « pas » : le nombre de pas joués (un pas = une seconde) ;
-    - « occupations » : pour chaque nœud, le nombre de personnes présentes ;
-    - « sur_les_aretes » : pour chaque arête, le nombre de personnes qui y marchent ou
-      attendent à son bout, rangé sous « source vers cible » comme dans la page ;
+    - « noeuds » : pour chaque nœud, le nombre de personnes présentes, son taux
+      d'occupation τ_v = o_v / c_v et le niveau de ce taux (palette.py) ;
+    - « aretes » : pour chaque arête, rangée sous « source vers cible » comme dans la
+      page, le nombre de personnes qui y marchent, celui qui attend une place à son bout
+      (montré à part : une arête bouchée en aval ne voit plus entrer personne, son τ_e
+      paraît donc faible), son taux τ_e du dernier pas et le niveau de ce taux ;
     - « compteurs » : le nombre d'agents dans chaque état, dont ceux en visite dans un
       module, et le nombre de visiteurs arrivés (« crees ») et repartis depuis le début ;
     - « agents » : pour chaque agent, de quoi le dessiner (voir agent_en_dictionnaire).
     """
-    occupations = {}
+    noeuds = {}
     for identifiant in simulation.noeuds:
-        occupations[identifiant] = simulation.noeuds[identifiant].occupation
+        noeud = simulation.noeuds[identifiant]
+        taux_noeud = noeud.occupation / noeud.capacite_max
+        donnee_noeud = {}
+        donnee_noeud["presents"] = noeud.occupation
+        donnee_noeud["taux"] = taux_noeud
+        donnee_noeud["niveau"] = niveau(taux_noeud)
+        noeuds[identifiant] = donnee_noeud
 
-    sur_les_aretes = {}
+    # Chaque arête est rangée deux fois dans simulation.aretes (une par sens) : la
+    # seconde fois, elle est déjà dans le dictionnaire.
+    aretes = {}
+    for couple in simulation.aretes:
+        arete = simulation.aretes[couple]
+        cle = arete.source + " vers " + arete.cible
+        if cle in aretes:
+            continue
+        # Absente de simulation.taux : personne n'y est entré au dernier pas.
+        taux_arete = 0
+        if arete.source + "|" + arete.cible in simulation.taux:
+            taux_arete = simulation.taux[arete.source + "|" + arete.cible]
+        donnee_arete = {}
+        donnee_arete["en_marche"] = 0
+        donnee_arete["en_attente"] = 0
+        donnee_arete["taux"] = taux_arete
+        donnee_arete["niveau"] = niveau(taux_arete)
+        aretes[cle] = donnee_arete
+
     compteurs = {"noeud": 0, "arete": 0, "attente": 0, "en_visite": 0}
     compteurs["crees"] = simulation.crees
     compteurs["repartis"] = simulation.repartis
@@ -221,10 +249,11 @@ def etat_de_la_simulation(simulation):
         sur_une_arete = agent.etat == "arete" or agent.etat == "attente"
         if sur_une_arete and agent.noeud != "":
             arete = simulation.aretes[(agent.noeud, agent.chemin[0])]
-            cle = arete.source + " vers " + arete.cible
-            if cle not in sur_les_aretes:
-                sur_les_aretes[cle] = 0
-            sur_les_aretes[cle] = sur_les_aretes[cle] + 1
+            donnee_arete = aretes[arete.source + " vers " + arete.cible]
+            if agent.etat == "arete":
+                donnee_arete["en_marche"] = donnee_arete["en_marche"] + 1
+            else:
+                donnee_arete["en_attente"] = donnee_arete["en_attente"] + 1
 
     liste_agents = []
     for agent in simulation.agents:
@@ -232,8 +261,8 @@ def etat_de_la_simulation(simulation):
 
     return {
         "pas": etat["pas"],
-        "occupations": occupations,
-        "sur_les_aretes": sur_les_aretes,
+        "noeuds": noeuds,
+        "aretes": aretes,
         "compteurs": compteurs,
         "agents": liste_agents,
     }

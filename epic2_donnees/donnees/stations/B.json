@@ -26,27 +26,27 @@
      "capteur_fumee": true, "niveau_fumee": 0, "statut": "sortie",
      "x": 480, "y": 150},
 
-     {"id": "B7", "type": "module", "capacite_max": 120, "occupation": 0,
+     {"id": "B7", "type": "module", "capacite_max": 40, "occupation": 0,
      "capteur_fumee": true, "niveau_fumee": 0, "statut": "libre",
      "x": 180, "y": -50},
 
-     {"id": "B8", "type": "module", "capacite_max": 100, "occupation": 0,
+     {"id": "B8", "type": "module", "capacite_max": 33, "occupation": 0,
      "capteur_fumee": true, "niveau_fumee": 0, "statut": "libre",
      "x": 300, "y": -50},
 
-     {"id": "B9", "type": "module", "capacite_max": 120, "occupation": 0,
+     {"id": "B9", "type": "module", "capacite_max": 40, "occupation": 0,
      "capteur_fumee": true, "niveau_fumee": 0, "statut": "libre",
      "x": 180, "y": 350},
 
-     {"id": "B10", "type": "module", "capacite_max": 80, "occupation": 0,
+     {"id": "B10", "type": "module", "capacite_max": 27, "occupation": 0,
      "capteur_fumee": true, "niveau_fumee": 0, "statut": "libre",
      "x": 300, "y": 350},
 
-     {"id": "B11", "type": "module", "capacite_max": 80, "occupation": 0,
+     {"id": "B11", "type": "module", "capacite_max": 27, "occupation": 0,
      "capteur_fumee": true, "niveau_fumee": 0, "statut": "libre",
      "x": 60, "y": 50},
 
-     {"id": "B12", "type": "module", "capacite_max": 24, "occupation": 0,
+     {"id": "B12", "type": "module", "capacite_max": 8, "occupation": 0,
      "capteur_fumee": true, "niveau_fumee": 0, "statut": "libre",
      "x": 420, "y": 50}
   ],

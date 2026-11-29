@@ -8,11 +8,11 @@
      "capteur_fumee": true, "niveau_fumee": 0, "statut": "libre",
      "x": 150, "y": 200},
 
-    {"id": "A3", "type": "module", "capacite_max": 120, "occupation": 0,
+    {"id": "A3", "type": "module", "capacite_max": 40, "occupation": 0,
      "capteur_fumee": true, "niveau_fumee": 0, "statut": "libre",
      "x": 150, "y": 50},
 
-    {"id": "A4", "type": "module", "capacite_max": 100, "occupation": 0,
+    {"id": "A4", "type": "module", "capacite_max": 33, "occupation": 0,
      "capteur_fumee": true, "niveau_fumee": 0, "statut": "libre",
      "x": 300, "y": 50},
 
@@ -20,11 +20,11 @@
      "capteur_fumee": false, "niveau_fumee": 0, "statut": "libre",
      "x": 300, "y": 200},
 
-     {"id": "A6", "type": "module", "capacite_max": 40, "occupation": 0,
+     {"id": "A6", "type": "module", "capacite_max": 13, "occupation": 0,
      "capteur_fumee": true, "niveau_fumee": 0, "statut": "libre",
      "x": 300, "y": 350},
 
-     {"id": "A7", "type": "module", "capacite_max": 120, "occupation": 0,
+     {"id": "A7", "type": "module", "capacite_max": 40, "occupation": 0,
      "capteur_fumee": true, "niveau_fumee": 0, "statut": "libre",
      "x": 450, "y": 50},
 
@@ -32,15 +32,15 @@
      "capteur_fumee": true, "niveau_fumee": 0, "statut": "libre",
      "x": 450, "y": 200},
 
-     {"id": "A9", "type": "module", "capacite_max": 24, "occupation": 0,
+     {"id": "A9", "type": "module", "capacite_max": 8, "occupation": 0,
      "capteur_fumee": true, "niveau_fumee": 0, "statut": "libre",
      "x": 450, "y": 350},
 
-     {"id": "A10", "type": "module", "capacite_max": 80, "occupation": 0,
+     {"id": "A10", "type": "module", "capacite_max": 27, "occupation": 0,
      "capteur_fumee": false, "niveau_fumee": 0, "statut": "libre",
      "x": 600, "y": 50},
 
-     {"id": "A11", "type": "module", "capacite_max": 120, "occupation": 0,
+     {"id": "A11", "type": "module", "capacite_max": 40, "occupation": 0,
      "capteur_fumee": true, "niveau_fumee": 0, "statut": "libre",
      "x": 600, "y": 350},
 

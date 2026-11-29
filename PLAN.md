@@ -200,6 +200,7 @@ Chaque visiteur est un agent : il a un profil (valide ou PMR), un sas d'arrivée
 - **Taux d'une arête** : `τ_e = φ_e / (c_e · Δt)`, la définition de la consigne, où `φ_e` est le nombre d'entrées sur l'arête pendant le pas. La contrainte de débit en découle directement.
 - **Limite assumée, à discuter dans le rapport.** Une arête saturée en aval, où plus personne n'entre, paraît peu chargée. La file d'attente au bout de l'arête est donc affichée à part.
 - **Palette à 5 niveaux partout**, bornes 0,2 / 0,4 / 0,6 / 0,8. Les seuils imposés de 0,4 et 0,8 tombent sur des bornes : la lecture vert / orange / rouge de la consigne reste possible. Le dégradé répond à la palette « graduelle » demandée pour les connexions.
+- **Mise en œuvre (5.4)** : `palette.py` range un taux dans son niveau (une borne appartient au niveau du dessus, 1 ou plus donne 5). Le serveur envoie, à chaque pas, le taux et le niveau de chaque nœud et de chaque arête, et pour une arête le nombre de personnes en marche et en attente au bout. La page écrit la file à part sur l'arête et le taux dans l'infobulle.
 - Les couleurs sont choisies avec la story d'affichage de la simulation (5.6), avec un contrôle de lisibilité pour les daltoniens.
 - **La fumée et le blocage** passent par un autre canal que la couleur (bordure, icône), pour ne jamais être confondus avec l'occupation.
 

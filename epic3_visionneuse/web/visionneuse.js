@@ -161,6 +161,12 @@ function decrireArete(titre, fichier, arete) {
     + "Accessible en fauteuil : " + ouiNon(arete.pmr);
 }
 
+// Ligne de l'infobulle pendant une simulation : le taux d'occupation, écrit avec une
+// virgule et deux chiffres après elle, et son niveau de 1 à 5 (palette.py).
+function decrireTaux(taux, niveau) {
+  return "τ = " + taux.toFixed(2).replace(".", ",") + " (niveau " + niveau + ")";
+}
+
 // Transforme une arête du réseau en arête Cytoscape. Les classes choisissent son style.
 function creerArete(arete, genre, infos) {
   let classes = genre;
@@ -173,6 +179,8 @@ function creerArete(arete, genre, infos) {
       source: arete.source,
       target: arete.cible,
       infos: infos,
+      // Rempli par la simulation : taux d'occupation, en marche, en attente.
+      infosSimulation: "",
       pmr: arete.pmr
     },
     classes: classes
@@ -200,6 +208,8 @@ function creerElements(reseau) {
           id: noeud.id,
           parent: station.id,
           infos: decrireNoeud(noeud, station),
+          // Rempli par la simulation : taux d'occupation et niveau.
+          infosSimulation: "",
           idFichier: idDansLeFichier(noeud.id, station.id),
           type: noeud.type,
           capteur: noeud.capteur_fumee,
@@ -234,7 +244,12 @@ function afficherInfobulle(evenement) {
     return;
   }
   const bulle = document.getElementById("infobulle");
-  bulle.textContent = element.data("infos");
+  let texte = element.data("infos");
+  // Pendant une simulation, l'infobulle donne aussi le taux d'occupation.
+  if (element.data("infosSimulation") !== "") {
+    texte = texte + "\n" + element.data("infosSimulation");
+  }
+  bulle.textContent = texte;
   bulle.style.left = (evenement.renderedPosition.x + 16) + "px";
   bulle.style.top = (evenement.renderedPosition.y + 16) + "px";
   bulle.hidden = false;
@@ -875,9 +890,11 @@ function afficherSimulation(resultat) {
     if (noeud.hasClass("station")) {
       continue;
     }
-    const presents = resultat.occupations[noeud.id()];
+    const etatNoeud = resultat.noeuds[noeud.id()];
+    const presents = etatNoeud.presents;
     const capacite = noeud.data("capacite");
     noeud.data("simulation", presents + "/" + capacite);
+    noeud.data("infosSimulation", decrireTaux(etatNoeud.taux, etatNoeud.niveau));
     noeud.addClass("simule");
     // Un nœud plein est cerclé : sa couleur ne change pas, la bordure suffit.
     if (presents >= capacite) {
@@ -888,16 +905,23 @@ function afficherSimulation(resultat) {
   }
 
   for (const arete of cy.edges()) {
-    let nombre = 0;
-    if (arete.id() in resultat.sur_les_aretes) {
-      nombre = resultat.sur_les_aretes[arete.id()];
+    const etatArete = resultat.aretes[arete.id()];
+    arete.data("infosSimulation", decrireTaux(etatArete.taux, etatArete.niveau)
+      + "\nEn marche : " + etatArete.en_marche
+      + "\nEn attente au bout : " + etatArete.en_attente);
+    // La file d'attente est écrite à part : une arête bouchée en aval ne voit plus
+    // entrer personne, et son taux paraît faible.
+    let texte = String(etatArete.en_marche);
+    if (etatArete.en_attente > 0) {
+      texte = texte + " + " + etatArete.en_attente + " en attente";
     }
     // Une arête vide n'affiche rien, pour ne pas surcharger le plan.
-    if (nombre > 0) {
-      arete.data("simulation", String(nombre));
-      arete.addClass("simule");
-    } else {
+    const vide = etatArete.en_marche === 0 && etatArete.en_attente === 0;
+    if (vide) {
       arete.removeClass("simule");
+    } else {
+      arete.data("simulation", texte);
+      arete.addClass("simule");
     }
   }
 
@@ -997,6 +1021,7 @@ function effacerSimulation() {
   for (const element of cy.elements()) {
     element.removeClass("simule");
     element.removeClass("plein");
+    element.data("infosSimulation", "");
   }
   lecture.points = [];
   dessinerAgents();
