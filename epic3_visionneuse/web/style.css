@@ -280,6 +280,23 @@ main {
   background: var(--source);
 }
 
+/* Les agents de la simulation, dessinés comme sur le calque (visionneuse.js,
+   dessinerAgents) : un point noir, ou un carré orange pour un fauteuil. */
+.forme.visiteur {
+  width: 5px;
+  height: 5px;
+  margin: 0 7.5px;
+  border-radius: 50%;
+  background: var(--encre);
+}
+
+.forme.visiteur-pmr {
+  width: 6px;
+  height: 6px;
+  margin: 0 7px;
+  background: var(--non-pmr);
+}
+
 .trait {
   display: inline-block;
   flex: none;

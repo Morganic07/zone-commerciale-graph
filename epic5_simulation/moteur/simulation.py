@@ -20,17 +20,15 @@ from epic4_algorithmes.moteur.chemins import chemin_pmr, plus_court_chemin
 DUREE_DU_PAS = 1
 
 
-
-
-"""Un visiteur.
+@dataclass
+class Agent:
+    """Un visiteur.
 
     `chemin` : les nœuds qu'il lui reste à atteindre ; le premier est le nœud suivant.
     Quand la liste est vide, il est arrivé.
     `noeud` : le nœud où il est, ou celui qu'il vient de quitter s'il est sur une arête
     ("" tant qu'il n'est entré dans aucun nœud).
-"""
-@dataclass
-class Agent:
+    """
 
     pmr: bool  # vrai pour une personne en fauteuil roulant
     chemin: list
