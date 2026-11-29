@@ -40,21 +40,12 @@ def reseau_en_dictionnaire(reseau):
         donnee_station["y"] = station_du_reseau.y
         liste_stations.append(donnee_station)
 
-    liste_sources = []
-    for source in reseau.sources:
-        donnee_source = {}
-        donnee_source["id"] = source.id
-        donnee_source["type"] = source.type
-        donnee_source["x"] = source.x
-        donnee_source["y"] = source.y
-        liste_sources.append(donnee_source)
-
     # Les tunnels s'écrivent comme les arêtes d'une station : on les range dans une
     # station sans nœud pour réutiliser station_en_dictionnaire.
     station_des_tunnels = Station(noeuds=[], aretes=reseau.connexions)
     liste_tunnels = station_en_dictionnaire(station_des_tunnels)["aretes"]
 
-    return {"stations": liste_stations, "sources": liste_sources, "connexions": liste_tunnels}
+    return {"stations": liste_stations, "connexions": liste_tunnels}
 
 
 # Ce que le serveur garde en mémoire : le chemin du fichier du réseau, la simulation
@@ -63,19 +54,14 @@ etat = {"chemin": None, "simulation": None, "pas": 0}
 
 
 def donner_reseau():
-    """Route GET /api/reseau : relit les fichiers JSON à chaque demande.
+    """Route GET /api/reseau : relit les fichiers JSON à chaque demande. La page l'appelle
+    à l'ouverture et quand on clique sur « Recharger les fichiers ».
 
     Le réseau n'est pas gardé en mémoire : sinon, après une modification d'un fichier,
     la page continuerait d'afficher l'ancienne version sans qu'on s'en aperçoive.
     Les fichiers sont petits, les relire est instantané.
     """
     return reseau_en_dictionnaire(charger_reseau(etat["chemin"]))
-
-
-def recharger():
-    """Route POST /api/recharger, utilisée par le bouton « Recharger les fichiers » :
-    relit les fichiers JSON, comme /api/reseau."""
-    return donner_reseau()
 
 
 def calculer_navigation(demande=Body()):
@@ -90,12 +76,12 @@ def calculer_navigation(demande=Body()):
     - « beta » : le coefficient β du coût longueur × (1 + β·τ) ;
     - « bloques » : la liste des nœuds à bloquer (« A:A5 »), comme pendant un incendie ;
     - « taux » : le taux d'occupation τ de certaines arêtes, sous la forme
-      {"A:A2|A:A5": 0.8} (source et cible de l'arête, comme dans le fichier).
+      {"A:A2|A:A5": 0.8} (source et cible de l'arête, comme dans le fichier). C'est
+      la forme qu'attend le moteur : on la lui passe telle quelle.
     Renvoie {"voisins": {nœud: [[voisin, coût], ...]}}, le résultat tel quel.
     """
     reseau = reseau_avec_bloques(demande["bloques"])
-    taux = lire_taux(demande["taux"])
-    voisins = graphe_de_navigation(reseau, demande["pmr"], demande["beta"], taux)
+    voisins = graphe_de_navigation(reseau, demande["pmr"], demande["beta"], demande["taux"])
     return {"voisins": voisins}
 
 
@@ -108,16 +94,6 @@ def reseau_avec_bloques(bloques):
             if noeud.id in bloques:
                 noeud.statut = "bloqué"
     return reseau
-
-
-def lire_taux(taux_de_la_page):
-    """« A:A2|A:A5 » devient la paire ("A:A2", "A:A5") qu'attend le moteur : une paire ne
-    peut pas être une clé en JSON, la page envoie donc les deux nœuds collés par « | »."""
-    taux = {}
-    for cle in taux_de_la_page:
-        morceaux = cle.split("|")
-        taux[(morceaux[0], morceaux[1])] = taux_de_la_page[cle]
-    return taux
 
 
 def calculer_chemin(demande=Body()):
@@ -136,7 +112,7 @@ def calculer_chemin(demande=Body()):
     arrivee = demande["arrivee"]
 
     if demande["critere"] == "moins_encombre":
-        taux = lire_taux(demande["taux"])
+        taux = demande["taux"]
         chemin, cout = chemin_le_moins_encombre(reseau, depart, arrivee, demande["beta"], taux)
     elif demande["critere"] == "pmr":
         chemin, cout = chemin_pmr(reseau, depart, arrivee)
@@ -276,28 +252,12 @@ def agent_en_dictionnaire(simulation, agent):
     return donnee_agent
 
 
-class PageSansCache(StaticFiles):
-    """Sert la page (web/) en demandant au navigateur de revérifier chaque fichier.
-
-    Sans cela, après une modification de visionneuse.js, un simple F5 garde l'ancien
-    script en cache : la page mélange alors le nouvel index.html et l'ancien code.
-    « no-cache » ne supprime pas le cache : le navigateur demande si le fichier a changé,
-    et le serveur répond « 304, pas changé » sans le renvoyer.
-    """
-
-    def file_response(self, full_path, stat_result, scope, status_code=200):
-        reponse = super().file_response(full_path, stat_result, scope, status_code)
-        reponse.headers["Cache-Control"] = "no-cache"
-        return reponse
-
-
 def creer_application(chemin_reseau):
     """Crée le serveur, qui lira le réseau dans ce fichier."""
     etat["chemin"] = chemin_reseau
 
     application = FastAPI(title="Réseau de stations spatiales")
     application.add_api_route("/api/reseau", donner_reseau, methods=["GET"])
-    application.add_api_route("/api/recharger", recharger, methods=["POST"])
     application.add_api_route("/api/navigation", calculer_navigation, methods=["POST"])
     application.add_api_route("/api/chemin", calculer_chemin, methods=["POST"])
     application.add_api_route("/api/evacuation", calculer_evacuation, methods=["POST"])
@@ -305,5 +265,7 @@ def creer_application(chemin_reseau):
     application.add_api_route("/api/simulation/pas", jouer_un_pas, methods=["POST"])
 
     # Tout le reste est la page : web/index.html et ses fichiers.
-    application.mount("/", PageSansCache(directory=DOSSIER_WEB, html=True))
+    # Après une modification de visionneuse.js, recharger la page avec Ctrl+F5 : un
+    # simple F5 peut garder l'ancien script en mémoire dans le navigateur.
+    application.mount("/", StaticFiles(directory=DOSSIER_WEB, html=True))
     return application

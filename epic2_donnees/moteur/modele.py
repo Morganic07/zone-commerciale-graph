@@ -58,20 +58,9 @@ class StationDuReseau:
 
 
 @dataclass
-class Source:
-    """Un point d'arrivée des visiteurs, de capacité illimitée."""
-
-    id: str
-    type: str  # « spatioport », « habitat » ou « relais »
-    x: float = 0  # position sur la vue d'ensemble (0 si le fichier n'en donne pas)
-    y: float = 0
-
-
-@dataclass
 class Reseau:
-    """Le réseau : des stations, des sources, et les tunnels (connexions) qui relient
-    une source ou la sortie d'une station à une autre source ou une autre sortie."""
+    """Le réseau : des stations, et les tunnels (connexions) qui relient le sas d'une
+    station au sas d'une autre. Les visiteurs arrivent par les sas (PLAN.md § 2.2)."""
 
     stations: list[StationDuReseau]
-    sources: list[Source]
     connexions: list[Arete]

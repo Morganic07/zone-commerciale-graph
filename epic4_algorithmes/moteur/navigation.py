@@ -8,18 +8,19 @@ roulant (PMR) et des éléments bloqués.
 """
 
 
-
 def cout(arete, beta, taux):
     """Coût d'un passage par l'arête : longueur × (1 + β·τ).
 
-    τ est le taux d'occupation de l'arête (0 si elle n'est pas dans `taux`). Avec β = 0,
-    le coût est la longueur : c'est le critère « plus court chemin ». Avec β > 0, une arête
-    encombrée coûte plus cher : c'est le critère « moins encombré ».
+    τ est le taux d'occupation de l'arête (0 si elle n'est pas dans `taux`). Dans `taux`,
+    une arête est rangée sous « source|cible », par exemple « A:A2|A:A5 », dans l'ordre
+    du fichier. Avec β = 0, le coût est la longueur : c'est le critère « plus court
+    chemin ». Avec β > 0, une arête encombrée coûte plus cher : c'est le critère « moins
+    encombré ».
     """
-    paire_de_noeuds = (arete.source, arete.cible)
+    cle = arete.source + "|" + arete.cible
     taux_de_l_arete = 0.0
-    if paire_de_noeuds in taux:
-        taux_de_l_arete = taux[paire_de_noeuds]
+    if cle in taux:
+        taux_de_l_arete = taux[cle]
     return arete.longueur * (1 + beta * taux_de_l_arete)
 
 
@@ -41,8 +42,6 @@ def graphe_de_navigation(reseau, pmr, beta, taux):
         for noeud in station_placee.station.noeuds:
             if noeud.statut != "bloqué":
                 voisins_par_noeud[noeud.id] = []
-    for point_d_arrivee in reseau.sources:
-        voisins_par_noeud[point_d_arrivee.id] = []
 
     # Toutes les arêtes : celles des stations, puis les tunnels.
     toutes_les_aretes = []

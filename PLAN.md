@@ -109,7 +109,6 @@ Champs facultatifs ajoutés, tous justifiés :
 ```json
 {
   "stations": [{"id": "A", "fichier": "stations/A.json", "x": 0, "y": 0}],
-  "sources": [],
   "connexions": [
     {"source": "A:SAS2", "cible": "B:SAS1", "capacite_max": 2, "longueur": 350.0,
      "statut": "libre", "sens": "bidirectionnel", "pmr": true}
@@ -122,7 +121,7 @@ Champs facultatifs ajoutés, tous justifiés :
 - Une connexion (un tunnel) relie le **sas** d'une station au sas d'une autre. Les sas servent d'interface entre le graphe intérieur et le réseau.
 - Les attributs exigés par la consigne pour une connexion (capacité, longueur, accessibilité) sont `capacite_max`, `longueur` et `pmr`.
 - **Vue macro** : on contracte chaque station en un seul nœud. Elle sert à l'affichage du réseau, où Cytoscape regroupe les nœuds d'une station dans une boîte, et à la discussion du rapport. Aucune fonction du moteur ne la calcule (retirée le 2026-11-24, faute d'usage hors des tests).
-- **Les nœuds sources sont les sas** (décision du 2026-11-20) : chaque station a deux sas, par lesquels les visiteurs arrivent de l'extérieur en s'amarrant, et par lesquels ils repartent. La liste `sources` reste dans le format, vide : le réseau n'a pas de point d'arrivée à part.
+- **Les nœuds sources sont les sas** (décision du 2026-11-20) : chaque station a deux sas, par lesquels les visiteurs arrivent de l'extérieur en s'amarrant, et par lesquels ils repartent. Le réseau n'a donc pas de point d'arrivée à part : la liste `sources`, restée vide, a été retirée du format et du code (décision de l'utilisateur, 2026-11-29).
 - **Toutes les arêtes sont bidirectionnelles** dans nos plans (même décision). Le champ `sens` reste dans le format imposé. Le graphe de navigation et les itinéraires savent traiter une arête `unique`, mais pas les distances d'évacuation : elles comptent sur des arêtes bidirectionnelles pour se passer du graphe inversé (décision de l'utilisateur, 2026-11-24). Un plan avec une arête `unique` fausserait l'évacuation.
 
 ### 2.3 Réglages de la simulation et paramètres

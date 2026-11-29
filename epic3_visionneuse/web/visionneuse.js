@@ -988,13 +988,10 @@ const cy = cytoscape({
   maxZoom: 4
 });
 
+// Demande le réseau au serveur, qui relit les fichiers JSON à chaque fois : sert à
+// l'ouverture de la page et au bouton « Recharger les fichiers ».
 async function chargerReseau() {
   const reponse = await fetch("/api/reseau");
-  dessiner(cy, await reponse.json());
-}
-
-async function rechargerReseau() {
-  const reponse = await fetch("/api/recharger", {method: "POST"});
   dessiner(cy, await reponse.json());
 }
 
@@ -1004,7 +1001,7 @@ cy.on("mouseout", "node, edge", cacherInfobulle);
 // Cytoscape ne prévient pas quand la souris quitte le graphe directement depuis un élément.
 document.getElementById("graphe").addEventListener("mouseleave", cacherInfobulle);
 
-document.getElementById("recharger").addEventListener("click", rechargerReseau);
+document.getElementById("recharger").addEventListener("click", chargerReseau);
 
 // La recherche s'applique dès qu'on tape ou qu'on change un critère.
 document.getElementById("filtre-id").addEventListener("input", appliquerFiltres);
