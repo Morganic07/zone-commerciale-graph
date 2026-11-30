@@ -9,7 +9,14 @@ const COULEURS = {
   point: "#7B8794",
   source: "#FACC15",
   bordSource: "#A16207",
-  nonPmr: "#C2410C"
+  nonPmr: "#C2410C",
+  // Occupation, du vert au rouge : niveaux 1 et 2 verts (τ < 0,4), 3 et 4 orange
+  // (0,4 ≤ τ < 0,8), 5 rouge (τ ≥ 0,8), comme les trois couleurs de la consigne.
+  niveau1: "#1A9641",
+  niveau2: "#A6D96A",
+  niveau3: "#FDAE61",
+  niveau4: "#F46D43",
+  niveau5: "#D73027"
 };
 
 // Apparence du graphe : tous les nœuds sont des points gris, sans nom.
@@ -17,6 +24,13 @@ const STYLE = [
   {
     selector: "node",
     style: {"shape": "ellipse", "width": 14, "height": 14, "background-color": COULEURS.point}
+  },
+  {
+    // Panneau simulation.py : un fin contour, pour que les couleurs pâles (niveaux 2
+    // et 3) restent visibles sur le fond blanc. Placé avant les sas, qui gardent leur
+    // bord.
+    selector: "node.simule",
+    style: {"border-width": 1, "border-color": COULEURS.encreDouce}
   },
   {
     selector: ".station",
@@ -56,6 +70,49 @@ const STYLE = [
   {
     selector: ".non-pmr",
     style: {"line-style": "dashed", "line-color": COULEURS.nonPmr}
+  },
+  {
+    // Panneau simulation.py : la couleur d'occupation (niveau 1 à 5, palette.py).
+    // Placée après les sas et les arêtes non PMR pour les recouvrir : un sas reste
+    // reconnaissable à sa taille et à son bord, une arête non PMR à ses tirets.
+    selector: "node.niveau-1",
+    style: {"background-color": COULEURS.niveau1}
+  },
+  {
+    selector: "node.niveau-2",
+    style: {"background-color": COULEURS.niveau2}
+  },
+  {
+    selector: "node.niveau-3",
+    style: {"background-color": COULEURS.niveau3}
+  },
+  {
+    selector: "node.niveau-4",
+    style: {"background-color": COULEURS.niveau4}
+  },
+  {
+    selector: "node.niveau-5",
+    style: {"background-color": COULEURS.niveau5}
+  },
+  {
+    selector: "edge.niveau-1",
+    style: {"line-color": COULEURS.niveau1}
+  },
+  {
+    selector: "edge.niveau-2",
+    style: {"line-color": COULEURS.niveau2}
+  },
+  {
+    selector: "edge.niveau-3",
+    style: {"line-color": COULEURS.niveau3}
+  },
+  {
+    selector: "edge.niveau-4",
+    style: {"line-color": COULEURS.niveau4}
+  },
+  {
+    selector: "edge.niveau-5",
+    style: {"line-color": COULEURS.niveau5}
   },
   {
     // Élément écarté par la recherche : on le laisse visible, mais très pâle.
@@ -778,13 +835,17 @@ function effacerEvacuation() {
 // « creee » : vrai quand le serveur a une simulation à jouer.
 // « minuteur » : le numéro du minuteur de la lecture automatique, ou null quand elle
 // est arrêtée.
+// « agents » : les agents du dernier pas reçu, gardés pour replacer les points quand on
+// déplace un nœud ou une station à la souris.
 // « points » : un point par agent, à dessiner sur le calque (position sur le plan, et
 // vrai s'il est en fauteuil).
 // « pasEnRoute » : la demande d'un pas envoyée au serveur, tant qu'elle n'a pas reçu
 // sa réponse ; null sinon.
 // « numero » : augmente à chaque création ou effacement ; une réponse arrivée après
 // un changement de numéro vient de l'ancienne simulation, on ne l'affiche pas.
-const lecture = {creee: false, minuteur: null, points: [], pasEnRoute: null, numero: 0};
+const lecture = {
+  creee: false, minuteur: null, agents: [], points: [], pasEnRoute: null, numero: 0
+};
 
 // Écart entre deux agents qui font la queue, en unités du plan.
 const ECART_DANS_LA_QUEUE = 6;
@@ -802,6 +863,7 @@ function prendreRang(rangs, endroit) {
 
 // Calcule, pour chaque agent reçu du serveur, sa position sur le plan.
 function placerAgents(agents) {
+  lecture.agents = agents;
   const rangs = {};
   const points = [];
 
@@ -851,6 +913,13 @@ function placerAgents(agents) {
   lecture.points = points;
 }
 
+// Un nœud a bougé (déplacé à la souris, seul ou avec sa station) : les points des
+// agents sont recalculés à partir des nouvelles positions, puis redessinés.
+function suivreLesNoeuds() {
+  placerAgents(lecture.agents);
+  dessinerAgents();
+}
+
 // Dessine les agents sur le calque. Les positions sont celles du plan : on les convertit
 // en pixels de l'écran avec le zoom et le déplacement actuels de la vue.
 function dessinerAgents() {
@@ -881,8 +950,18 @@ function dessinerAgents() {
   }
 }
 
-// Nombre de pas joués par seconde pendant la lecture.
-const PAS_PAR_SECONDE = 5;
+// Retire la couleur d'occupation d'un nœud ou d'une arête.
+function enleverNiveau(element) {
+  for (let niveau = 1; niveau <= 5; niveau++) {
+    element.removeClass("niveau-" + niveau);
+  }
+}
+
+// Colore un nœud ou une arête selon son niveau d'occupation, de 1 à 5.
+function colorerSelonNiveau(element, niveau) {
+  enleverNiveau(element);
+  element.addClass("niveau-" + niveau);
+}
 
 // Écrit l'état reçu du serveur sur le plan et sous les boutons.
 function afficherSimulation(resultat) {
@@ -896,7 +975,8 @@ function afficherSimulation(resultat) {
     noeud.data("simulation", presents + "/" + capacite);
     noeud.data("infosSimulation", decrireTaux(etatNoeud.taux, etatNoeud.niveau));
     noeud.addClass("simule");
-    // Un nœud plein est cerclé : sa couleur ne change pas, la bordure suffit.
+    colorerSelonNiveau(noeud, etatNoeud.niveau);
+    // Un nœud plein est aussi cerclé de noir : la couleur seule ne suffit pas.
     if (presents >= capacite) {
       noeud.addClass("plein");
     } else {
@@ -906,9 +986,16 @@ function afficherSimulation(resultat) {
 
   for (const arete of cy.edges()) {
     const etatArete = resultat.aretes[arete.id()];
-    arete.data("infosSimulation", decrireTaux(etatArete.taux, etatArete.niveau)
+    let infos = decrireTaux(etatArete.taux, etatArete.niveau);
+    // Le serveur met au niveau 5 une arête où des personnes attendent, même si τ est
+    // faible : on dit pourquoi, sinon « τ = 0,00 (niveau 5) » paraît faux.
+    if (etatArete.en_attente > 0) {
+      infos = infos + ", rouge car une file attend au bout";
+    }
+    arete.data("infosSimulation", infos
       + "\nEn marche : " + etatArete.en_marche
       + "\nEn attente au bout : " + etatArete.en_attente);
+    colorerSelonNiveau(arete, etatArete.niveau);
     // La file d'attente est écrite à part : une arête bouchée en aval ne voit plus
     // entrer personne, et son taux paraît faible.
     let texte = String(etatArete.en_marche);
@@ -949,17 +1036,8 @@ async function creerSimulation() {
     await lecture.pasEnRoute;
   }
 
-  // Il arrive au plus un visiteur par pas d'une seconde, donc 60 par minute au plus
-  // (demande.py). Au-delà, on ramène le champ à 60 pour que l'écran dise la vérité.
-  const champArrivees = document.getElementById("sim-arrivees");
-  let arrivees = Number(champArrivees.value);
-  if (arrivees > 60) {
-    arrivees = 60;
-    champArrivees.value = 60;
-  }
-
   const demande = {
-    arrivees_par_minute: arrivees,
+    arrivees_par_minute: Number(document.getElementById("sim-arrivees").value),
     part_pmr: Number(document.getElementById("sim-pmr").value)
   };
   const reponse = await fetch("/api/simulation/creer", {
@@ -968,7 +1046,44 @@ async function creerSimulation() {
     body: JSON.stringify(demande)
   });
   lecture.creee = true;
+  // Le même bouton sert ensuite à repartir d'une simulation vide.
+  document.getElementById("sim-creer").textContent = "Recommencer";
   afficherSimulation(await reponse.json());
+}
+
+// Curseur d'affluence, pendant qu'on le déplace : écrit sa valeur à côté de lui.
+function afficherAffluence() {
+  const arrivees = document.getElementById("sim-arrivees").value;
+  document.getElementById("sim-arrivees-valeur").textContent = arrivees + " par minute";
+}
+
+// Curseur d'affluence, une fois lâché : si une simulation tourne, envoie la valeur au
+// serveur. Les arrivées changent dès le pas suivant. On attend que le curseur soit
+// lâché pour n'envoyer qu'une demande, et non une à chaque cran parcouru.
+async function changerAffluence() {
+  const arrivees = Number(document.getElementById("sim-arrivees").value);
+  // Pas encore de simulation : la valeur servira à sa création.
+  if (!lecture.creee) {
+    return;
+  }
+  await fetch("/api/simulation/affluence", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({arrivees_par_minute: arrivees})
+  });
+}
+
+// Nombre de pas joués par seconde pendant la lecture, lu dans la liste « Vitesse ».
+function pasParSeconde() {
+  return Number(document.getElementById("sim-vitesse").value);
+}
+
+// Liste « Vitesse » : pendant la lecture, on relance le minuteur au nouveau rythme.
+function changerVitesse() {
+  if (lecture.minuteur !== null) {
+    clearInterval(lecture.minuteur);
+    lecture.minuteur = setInterval(jouerUnPas, 1000 / pasParSeconde());
+  }
 }
 
 // Joue un pas sur le serveur et affiche le nouvel état.
@@ -997,7 +1112,7 @@ async function jouerUnPas() {
 // Bouton « Lecture » : lance ou arrête la lecture automatique.
 function basculerLecture() {
   if (lecture.minuteur === null) {
-    lecture.minuteur = setInterval(jouerUnPas, 1000 / PAS_PAR_SECONDE);
+    lecture.minuteur = setInterval(jouerUnPas, 1000 / pasParSeconde());
     document.getElementById("sim-lecture").textContent = "Pause";
   } else {
     arreterLecture();
@@ -1018,11 +1133,14 @@ function effacerSimulation() {
   // La réponse d'un pas encore en route ne doit pas redessiner la simulation effacée.
   lecture.numero = lecture.numero + 1;
   lecture.creee = false;
+  document.getElementById("sim-creer").textContent = "Créer la simulation";
   for (const element of cy.elements()) {
     element.removeClass("simule");
     element.removeClass("plein");
+    enleverNiveau(element);
     element.data("infosSimulation", "");
   }
+  lecture.agents = [];
   lecture.points = [];
   dessinerAgents();
   document.getElementById("sim-resultat").textContent = "";
@@ -1089,9 +1207,17 @@ document.getElementById("sim-creer").addEventListener("click", creerSimulation);
 document.getElementById("sim-pas").addEventListener("click", jouerUnPas);
 document.getElementById("sim-lecture").addEventListener("click", basculerLecture);
 document.getElementById("sim-effacer").addEventListener("click", effacerSimulation);
+document.getElementById("sim-arrivees").addEventListener("input", afficherAffluence);
+document.getElementById("sim-arrivees").addEventListener("change", changerAffluence);
+document.getElementById("sim-vitesse").addEventListener("change", changerVitesse);
+// Après F5, le navigateur peut remettre le curseur à sa dernière position : le texte
+// à côté de lui doit dire la même valeur.
+afficherAffluence();
 // Le calque des agents suit le graphe : on le redessine à chaque zoom ou déplacement.
 cy.on("viewport", dessinerAgents);
 window.addEventListener("resize", dessinerAgents);
+// Il suit aussi les nœuds déplacés à la souris : déplacer une station déplace ses nœuds.
+cy.on("position", "node", suivreLesNoeuds);
 
 // Entrée dans le champ de recherche ne doit pas recharger la page.
 document.getElementById("filtres").addEventListener("submit", empecherEnvoi);

@@ -193,6 +193,13 @@ def jouer_un_pas():
     return etat_de_la_simulation(etat["simulation"])
 
 
+def changer_l_affluence(demande=Body()):
+    """Route POST /api/simulation/affluence : change le nombre d'arrivées par minute
+    de la simulation en cours (« arrivees_par_minute », 60 au plus). Les visiteurs déjà
+    là ne changent pas ; les arrivées suivent dès le prochain pas (demande.py)."""
+    etat["reglages"]["arrivees_par_minute"] = demande["arrivees_par_minute"]
+
+
 def etat_de_la_simulation(simulation):
     """Ce que la page affiche :
     - « pas » : le nombre de pas joués (un pas = une seconde) ;
@@ -254,6 +261,10 @@ def etat_de_la_simulation(simulation):
                 donnee_arete["en_marche"] = donnee_arete["en_marche"] + 1
             else:
                 donnee_arete["en_attente"] = donnee_arete["en_attente"] + 1
+                # Une file au bout du couloir : le nœud d'arrivée est plein et plus
+                # personne n'entre, donc τ_e tombe à 0. Le couloir est pourtant saturé :
+                # il passe au niveau 5 (écart à la consigne, PLAN.md § 4.3).
+                donnee_arete["niveau"] = 5
 
     liste_agents = []
     for agent in simulation.agents:
@@ -307,9 +318,20 @@ def creer_application(chemin_reseau):
     application.add_api_route("/api/evacuation", calculer_evacuation, methods=["POST"])
     application.add_api_route("/api/simulation/creer", creer_la_simulation, methods=["POST"])
     application.add_api_route("/api/simulation/pas", jouer_un_pas, methods=["POST"])
+    application.add_api_route("/api/simulation/affluence", changer_l_affluence,
+                              methods=["POST"])
 
     # Tout le reste est la page : web/index.html et ses fichiers.
-    # Après une modification de visionneuse.js, recharger la page avec Ctrl+F5 : un
-    # simple F5 peut garder l'ancien script en mémoire dans le navigateur.
     application.mount("/", StaticFiles(directory=DOSSIER_WEB, html=True))
+    application.middleware("http")(sans_cache)
     return application
+
+
+async def sans_cache(requete, suite):
+    """Demande au navigateur de revérifier chaque fichier à chaque chargement de la page.
+    Sans cela, il garde l'ancien visionneuse.js après une modification, et la page
+    n'a pas les dernières corrections. Un fichier inchangé n'est pas renvoyé (réponse
+    304), donc le chargement reste rapide."""
+    reponse = await suite(requete)
+    reponse.headers["Cache-Control"] = "no-cache"
+    return reponse
