@@ -64,8 +64,7 @@ Pour voir les plans et le réseau dès maintenant. Design **super simple** (déc
   *Critère :* tests aux bornes exactes (0,2 → niveau 2, etc.) ; la file d'attente au bout d'une arête est exposée à part.
 - [x] **5.5 Lecture de la simulation.** Routes (pas, recommencer, affluence) et affichage : lecture automatique, pas à pas, pause, vitesse, « Recommencer », curseur d'affluence, couleur d'occupation à 5 niveaux et sa légende.
   *Critère :* `/run` : les couleurs changent d'un pas à l'autre ; pause, pas à pas et « Recommencer » fonctionnent ; le curseur change le nombre d'arrivées.
-- [ ] **5.6 ⋆ Calque d'agents.** Agents dessinés sur un `<canvas>` qui suit le zoom et le déplacement de la vue.
-  *Critère :* `/run` avec l'affluence au maximum : l'animation reste fluide (sinon, bascule vers un compteur par nœud et par arête, décision consignée).
+
 
 ## Epic 6 — Incendie
 
