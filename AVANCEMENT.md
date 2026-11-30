@@ -62,11 +62,9 @@ Pour voir les plans et le réseau dès maintenant. Design **super simple** (déc
   *Critère :* aucun agent PMR ne se trouve jamais sur une arête non PMR ; un agent se réoriente quand son arête suivante devient indisponible.
 - [x] **5.4 Taux d'occupation et palette.** `τ_v`, `τ_e = φ_e / (c_e·Δt)`, niveau 1 à 5 avec les bornes 0,2 / 0,4 / 0,6 / 0,8.
   *Critère :* tests aux bornes exactes (0,2 → niveau 2, etc.) ; la file d'attente au bout d'une arête est exposée à part.
-- [ ] **5.5 Indicateurs de fréquentation.** Occupation moyenne et maximale, temps de trajet moyen, goulots ; export CSV.
-  *Critère :* sur une simulation minimale calculée à la main, les valeurs exportées sont exactes.
-- [ ] **5.6 Lecture de la simulation.** Routes (pas, recommencer, affluence) et affichage : lecture automatique, pas à pas, pause, vitesse, « Recommencer », curseur d'affluence, couleur d'occupation à 5 niveaux et sa légende.
+- [ ] **5.5 Lecture de la simulation.** Routes (pas, recommencer, affluence) et affichage : lecture automatique, pas à pas, pause, vitesse, « Recommencer », curseur d'affluence, couleur d'occupation à 5 niveaux et sa légende.
   *Critère :* `/run` : les couleurs changent d'un pas à l'autre ; pause, pas à pas et « Recommencer » fonctionnent ; le curseur change le nombre d'arrivées.
-- [ ] **5.7 ⋆ Calque d'agents.** Agents dessinés sur un `<canvas>` qui suit le zoom et le déplacement de la vue.
+- [ ] **5.6 ⋆ Calque d'agents.** Agents dessinés sur un `<canvas>` qui suit le zoom et le déplacement de la vue.
   *Critère :* `/run` avec l'affluence au maximum : l'animation reste fluide (sinon, bascule vers un compteur par nœud et par arête, décision consignée).
 
 ## Epic 6 — Incendie
