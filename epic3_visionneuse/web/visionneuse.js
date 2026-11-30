@@ -1027,7 +1027,6 @@ function afficherSimulation(resultat) {
 // Envoie les réglages au serveur, qui crée la simulation. Les visiteurs arrivent
 // ensuite à chaque pas.
 async function creerSimulation() {
-  arreterLecture();
   // Les réponses des pas de l'ancienne simulation ne doivent plus s'afficher.
   lecture.numero = lecture.numero + 1;
   // Un pas est encore en route : on attend que le serveur l'ait joué. Sinon, il
@@ -1046,9 +1045,14 @@ async function creerSimulation() {
     body: JSON.stringify(demande)
   });
   lecture.creee = true;
-  // Le même bouton sert ensuite à repartir d'une simulation vide.
-  document.getElementById("sim-creer").textContent = "Recommencer";
   afficherSimulation(await reponse.json());
+}
+
+// Bouton « Recommencer » : arrête la lecture et repart d'une simulation vide, avec les
+// réglages du moment.
+async function recommencer() {
+  arreterLecture();
+  await creerSimulation();
 }
 
 // Curseur d'affluence, pendant qu'on le déplace : écrit sa valeur à côté de lui.
@@ -1088,14 +1092,17 @@ function changerVitesse() {
 
 // Joue un pas sur le serveur et affiche le nouvel état.
 async function jouerUnPas() {
-  // Pas encore de simulation : on ne peut rien jouer.
-  if (!lecture.creee) {
-    return;
-  }
-  // Le pas précédent n'a pas encore répondu : on attend. Sinon deux réponses
-  // pourraient se croiser, et la plus ancienne s'afficherait en dernier.
+  // Le pas précédent (ou la création) n'a pas encore répondu : on attend. Sinon deux
+  // réponses pourraient se croiser, et la plus ancienne s'afficherait en dernier.
   if (lecture.pasEnRoute !== null) {
     return;
+  }
+  // Pas encore de simulation : « Lecture » ou « 1 pas » la crée d'abord. Elle est
+  // rangée dans pasEnRoute, pour qu'un second clic ne la crée pas une deuxième fois.
+  if (!lecture.creee) {
+    lecture.pasEnRoute = creerSimulation();
+    await lecture.pasEnRoute;
+    lecture.pasEnRoute = null;
   }
   const numero = lecture.numero;
   lecture.pasEnRoute = fetch("/api/simulation/pas", {method: "POST"});
@@ -1113,7 +1120,9 @@ async function jouerUnPas() {
 function basculerLecture() {
   if (lecture.minuteur === null) {
     lecture.minuteur = setInterval(jouerUnPas, 1000 / pasParSeconde());
-    document.getElementById("sim-lecture").textContent = "Pause";
+    document.getElementById("sim-lecture").textContent = "❚❚ Pause";
+    // Le premier pas part tout de suite, sans attendre le minuteur.
+    jouerUnPas();
   } else {
     arreterLecture();
   }
@@ -1124,16 +1133,15 @@ function arreterLecture() {
     clearInterval(lecture.minuteur);
     lecture.minuteur = null;
   }
-  document.getElementById("sim-lecture").textContent = "Lecture";
+  document.getElementById("sim-lecture").textContent = "▶ Lecture";
 }
 
-// Efface la simulation du plan.
+// Efface la simulation du plan, quand on recharge les fichiers du réseau.
 function effacerSimulation() {
   arreterLecture();
   // La réponse d'un pas encore en route ne doit pas redessiner la simulation effacée.
   lecture.numero = lecture.numero + 1;
   lecture.creee = false;
-  document.getElementById("sim-creer").textContent = "Créer la simulation";
   for (const element of cy.elements()) {
     element.removeClass("simule");
     element.removeClass("plein");
@@ -1203,10 +1211,9 @@ document.getElementById("evac-lancer").addEventListener("click", lancerEvacuatio
 document.getElementById("evac-effacer").addEventListener("click", effacerEvacuation);
 cy.on("tap", "node", montrerEvacuation);
 // Panneau simulation.py.
-document.getElementById("sim-creer").addEventListener("click", creerSimulation);
-document.getElementById("sim-pas").addEventListener("click", jouerUnPas);
 document.getElementById("sim-lecture").addEventListener("click", basculerLecture);
-document.getElementById("sim-effacer").addEventListener("click", effacerSimulation);
+document.getElementById("sim-pas").addEventListener("click", jouerUnPas);
+document.getElementById("sim-recommencer").addEventListener("click", recommencer);
 document.getElementById("sim-arrivees").addEventListener("input", afficherAffluence);
 document.getElementById("sim-arrivees").addEventListener("change", changerAffluence);
 document.getElementById("sim-vitesse").addEventListener("change", changerVitesse);

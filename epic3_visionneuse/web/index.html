@@ -152,7 +152,7 @@
       <label>Affluence : <span id="sim-arrivees-valeur">30 par minute</span>
         <input id="sim-arrivees" type="range" value="30" min="0" max="60" step="5">
       </label>
-      <label>Part en fauteuil (entre 0 et 1, prise en compte à la création)
+      <label>Part en fauteuil (entre 0 et 1, prise en compte au départ et à « Recommencer »)
         <input id="sim-pmr" type="number" value="0.1" min="0" max="1" step="0.1">
       </label>
       <label>Vitesse de la lecture
@@ -165,10 +165,9 @@
         </select>
       </label>
       <div class="boutons">
-        <button id="sim-creer" type="button">Créer la simulation</button>
-        <button id="sim-pas" type="button">Un pas</button>
-        <button id="sim-lecture" type="button">Lecture</button>
-        <button id="sim-effacer" type="button">Effacer</button>
+        <button id="sim-lecture" type="button">▶ Lecture</button>
+        <button id="sim-pas" type="button">1 pas</button>
+        <button id="sim-recommencer" type="button">↻ Recommencer</button>
       </div>
       <p id="sim-resultat" role="status"></p>
     </details>
