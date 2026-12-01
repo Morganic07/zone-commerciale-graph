@@ -16,8 +16,7 @@ from epic4_algorithmes.moteur.chemins import (
 )
 from epic4_algorithmes.moteur.navigation import graphe_de_navigation
 from epic5_simulation.moteur.demande import pas_avec_visiteurs
-from epic5_simulation.moteur.palette import niveau
-from epic5_simulation.moteur.simulation import creer_simulation
+from epic5_simulation.moteur.simulation import creer_simulation, niveau
 
 # Racine du projet : serveur/ est dans epic3_visionneuse/, lui-même à la racine.
 RACINE = Path(__file__).resolve().parent.parent.parent
@@ -204,7 +203,7 @@ def etat_de_la_simulation(simulation):
     """Ce que la page affiche :
     - « pas » : le nombre de pas joués (un pas = une seconde) ;
     - « noeuds » : pour chaque nœud, le nombre de personnes présentes, son taux
-      d'occupation τ_v = o_v / c_v et le niveau de ce taux (palette.py) ;
+      d'occupation τ_v = o_v / c_v et le niveau de ce taux (niveau, simulation.py) ;
     - « aretes » : pour chaque arête, rangée sous « source vers cible » comme dans la
       page, le nombre de personnes qui y marchent, celui qui attend une place à son bout
       (montré à part : une arête bouchée en aval ne voit plus entrer personne, son τ_e

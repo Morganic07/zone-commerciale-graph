@@ -11,9 +11,8 @@ Un agent est toujours dans l'un de ces trois états :
 - une arête ne laisse pas entrer plus de c_e · Δt personnes par pas (φ_e ≤ c_e · Δt).
 
 Un pas se joue en trois étapes : avancer, entrer, partir. Ce fichier ne fait que
-déplacer les agents : leur arrivée, leurs visites et leur départ sont dans demande.py,
-le choix de leur chemin dans routage.py, et l'ordre des étapes dans
-pas_avec_visiteurs (demande.py).
+déplacer les agents et mesurer l'occupation : leur arrivée, le choix de leur chemin,
+leurs visites, leur départ et l'ordre des étapes sont dans demande.py.
 """
 
 import random
@@ -28,16 +27,16 @@ class Agent:
     """Un visiteur.
 
     `chemin` : les nœuds qu'il lui reste à atteindre ; le premier est le nœud suivant.
-    Quand la liste est vide, il est arrivé.
+    Quand la liste est vide, il est arrivé. Dans un nœud, il peut ne contenir que la
+    destination : `rerouter` (demande.py) trace la route juste avant le départ.
     `noeud` : le nœud où il est, ou celui qu'il vient de quitter s'il est sur une arête
     ("" tant qu'il n'est entré dans aucun nœud).
-    `lieux`, `sas` et `temps_de_visite` servent à sa visite (demande.py).
+    `lieux` et `temps_de_visite` servent à sa visite (demande.py).
     """
 
     pmr: bool  # vrai pour une personne en fauteuil roulant
     chemin: list
-    lieux: list  # où il ira ensuite : ses derniers modules, puis son sas
-    sas: str  # son sas d'arrivée, où son vaisseau est amarré : il repart par là
+    lieux: list  # où il ira ensuite : ses derniers modules, puis son sas d'arrivée
     temps_de_visite: int = 0  # secondes à passer dans le module où il va
     noeud: str = ""
     etat: str = "attente"  # « noeud », « arete » ou « attente »
@@ -125,7 +124,7 @@ def partir(simulation):
     nœud. Complexité : O(A), A agents.
 
     Calcule aussi le taux d'occupation de chaque arête, τ_e = φ_e / (c_e · Δt), gardé
-    dans `simulation.taux` pour le routage (routage.py).
+    dans `simulation.taux` pour le choix des chemins (rerouter, demande.py).
     """
     # `entrees` compte les entrées de ce pas sur chaque arête (φ_e). Les deux sens d'une
     # arête comptent ensemble, sous la même clé « source|cible », dans l'ordre du fichier.
@@ -147,3 +146,19 @@ def partir(simulation):
                 agent.position = 0
 
     simulation.taux = taux
+
+
+def niveau(taux):
+    """Range un taux d'occupation τ dans un des 5 niveaux de la palette, qui choisit la
+    couleur d'un nœud ou d'une arête. Bornes 0,2 / 0,4 / 0,6 / 0,8 : une borne appartient
+    au niveau du dessus (0,2 donne le niveau 2). Un taux de 1 ou plus (lieu plein) donne
+    le niveau 5. Les seuils de la consigne, 0,4 et 0,8, tombent sur des bornes."""
+    if taux < 0.2:
+        return 1
+    if taux < 0.4:
+        return 2
+    if taux < 0.6:
+        return 3
+    if taux < 0.8:
+        return 4
+    return 5
