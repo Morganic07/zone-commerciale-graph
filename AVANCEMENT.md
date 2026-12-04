@@ -68,17 +68,17 @@ Pour voir les plans et le réseau dès maintenant. Design **super simple** (déc
 
 ## Epic 6 — Incendie
 
-- [ ] **6.1 Diffusion de la fumée.** Règle de la consigne (α, terme source), voisins non orientés ; fumée d'arête = maximum de ses extrémités.
+- [x] **6.1 Diffusion de la fumée.** Règle de la consigne (α, terme source), voisins non orientés ; fumée d'arête = maximum de ses extrémités.
   *Critère :* sur un graphe de 4 nœuds, les valeurs des trois premiers pas sont égales à un calcul fait à la main ; la fumée ne dépasse jamais 100 ; elle ne diminue jamais ; deux départs de feu simultanés à t = 0 se diffusent depuis les deux.
-- [ ] **6.2 Détection.** Seuils θ₁ et θ₂, retard δ pour les nœuds sans capteur ; état réel et statut connu séparés.
+- [x] **6.2 Détection.** Seuils θ₁ et θ₂, retard δ pour les nœuds sans capteur ; état réel et statut connu séparés.
   *Critère :* un nœud avec capteur change de statut au pas où il franchit le seuil ; un nœud sans capteur change exactement δ pas plus tard.
-- [ ] **6.3 Effets sur la circulation.** Vitesse et capacité réduites par la fumée ; éléments bloqués retirés du graphe de navigation ; règle de la moitié pour les personnes engagées sur une arête qui se bloque.
+- [x] **6.3 Effets sur la circulation.** Vitesse et capacité réduites par la fumée ; éléments bloqués retirés du graphe de navigation ; règle de la moitié pour les personnes engagées sur une arête qui se bloque.
   *Critère :* une personne à 40 % de l'arête fait demi-tour, une personne à 60 % continue ; la vitesse et le débit baissent quand la fumée augmente.
-- [ ] **6.4 Évacuation.** Alarme, station fermée, cible = sas le plus proche, recalcul à chaque mise à jour, sauvés, piégés, charge par sortie, courbe d'évacuation.
+- [x] **6.4 Évacuation.** Alarme, station fermée, cible = sas le plus proche, recalcul à chaque mise à jour, sauvés, piégés, charge par sortie, courbe d'évacuation.
   *Critère :* avec un feu allumé près d'un sas, ce sas ne reçoit plus personne après son blocage ; à la fin, sauvés + piégés = présents au déclenchement.
-- [ ] **6.5 ⋆ Modes de connaissance global et local.** Paramètre de la simulation, comparaison des temps d'évacuation.
+- [x] **6.5 ⋆ Modes de connaissance global et local.** Paramètre de la simulation, comparaison des temps d'évacuation. **Mise de côté pour plus tard** (décision de l'utilisatrice, 2026-12-02) : en attendant, les occupants connaissent les statuts détectés de toute la station (alarme centrale, retard δ compris), et la 3e question de la consigne se traite par écrit.
   *Critère :* sur un même incendie avec un nœud sans capteur placé sur le chemin d'évacuation, les deux modes donnent des résultats différents, et ces résultats sont exportés.
-- [ ] **6.6 Affichage de l'incendie.** Routes et affichage : fumée et blocage montrés autrement que par la couleur (bordure, icône), réglage de α, θ₁, θ₂ et δ, ⋆ feu au clic, évacuation visible.
+- [x] **6.6 Affichage de l'incendie.** Routes et affichage : fumée et blocage montrés autrement que par la couleur (bordure, icône), réglage de α, θ₁, θ₂ et δ, ⋆ feu au clic, évacuation visible.
   *Critère :* `/run` : un nœud enfumé et un nœud bloqué se distinguent sans recourir à la couleur ; un feu allumé se propage à l'écran et les occupants rejoignent les sorties.
 
 ## Epic 7 — Interface finale

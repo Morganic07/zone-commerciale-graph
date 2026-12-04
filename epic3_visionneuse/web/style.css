@@ -216,7 +216,8 @@ main {
 
 /* Le résultat tient sur plusieurs lignes : le chemin, puis son coût. */
 #chemin-resultat,
-#evac-resultat {
+#evac-resultat,
+#inc-resultat {
   margin: 10px 0 4px;
   white-space: pre-wrap;
 }
@@ -301,6 +302,57 @@ main {
   height: 6px;
   margin: 0 7px;
   background: var(--non-pmr);
+}
+
+/* Une personne qui évacue : un triangle (dessinerAgents). */
+.forme.visiteur-evacue {
+  width: 0;
+  height: 0;
+  margin: 0 5px;
+  border-right: 5px solid transparent;
+  border-bottom: 8px solid var(--encre);
+  border-left: 5px solid transparent;
+}
+
+/* L'incendie, montré sans couleur : halo, bordures en tirets ou double (STYLE). */
+.forme.fumee {
+  width: 10px;
+  height: 10px;
+  margin: 0 5px;
+  border-radius: 50%;
+  background: var(--point);
+  box-shadow: 0 0 0 4px rgba(82, 96, 109, 0.4);
+}
+
+.forme.enfume,
+.forme.bloque {
+  width: 14px;
+  height: 14px;
+  margin: 0 3px;
+  border-radius: 50%;
+  background: var(--point);
+}
+
+.forme.enfume {
+  border: 2px dashed var(--encre);
+}
+
+.forme.bloque {
+  border: 4px double var(--encre);
+}
+
+/* Une arête bloquée : une barrière ⊥ en son milieu. */
+.trait.barriere {
+  position: relative;
+}
+
+.trait.barriere::after {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: -6px;
+  height: 10px;
+  border-left: 2px solid var(--encre);
 }
 
 .titre-legende {

@@ -178,6 +178,38 @@ const STYLE = [
     // Panneau simulation.py : un nœud plein est cerclé de noir.
     selector: ".plein",
     style: {"border-width": 3, "border-color": COULEURS.encre}
+  },
+  {
+    // Panneau incendie.py : la fumée réelle, un halo gris d'autant plus large et opaque
+    // qu'elle est épaisse (afficherSimulation). Elle ne passe pas par la couleur du
+    // nœud, qui dit l'occupation (PLAN.md § 4.3).
+    selector: "node.fumee",
+    style: {
+      "underlay-color": COULEURS.encreDouce,
+      "underlay-opacity": "data(opaciteFumee)",
+      "underlay-padding": "data(haloFumee)",
+      "underlay-shape": "ellipse"
+    }
+  },
+  {
+    // Statut connu « enfumé » : une bordure en tirets. Après « plein », qu'elle remplace.
+    selector: "node.enfume",
+    style: {"border-width": 3, "border-style": "dashed", "border-color": COULEURS.encre}
+  },
+  {
+    // Statut connu « bloqué » : une bordure double.
+    selector: "node.bloque",
+    style: {"border-width": 6, "border-style": "double", "border-color": COULEURS.encre}
+  },
+  {
+    // Arête bloquée : une barrière ⊥ en son milieu. Pas de tirets : ils marquent déjà
+    // les arêtes interdites aux fauteuils.
+    selector: "edge.bloque",
+    style: {
+      "mid-target-arrow-shape": "tee",
+      "mid-target-arrow-color": COULEURS.encre,
+      "arrow-scale": 1.5
+    }
   }
 ];
 
@@ -907,7 +939,7 @@ function placerAgents(agents) {
       y = depart.y + (arrivee.y - depart.y) * part;
     }
 
-    points.push({x: x, y: y, pmr: agent.pmr});
+    points.push({x: x, y: y, pmr: agent.pmr, evacue: agent.evacue});
   }
 
   lecture.points = points;
@@ -937,7 +969,15 @@ function dessinerAgents() {
   for (const point of lecture.points) {
     const x = point.x * zoom + decalage.x;
     const y = point.y * zoom + decalage.y;
-    if (point.pmr) {
+    if (point.evacue) {
+      // Pendant l'évacuation : un triangle, orange pour un fauteuil.
+      pinceau.fillStyle = point.pmr ? COULEURS.nonPmr : COULEURS.encre;
+      pinceau.beginPath();
+      pinceau.moveTo(x, y - 4);
+      pinceau.lineTo(x + 3.5, y + 3);
+      pinceau.lineTo(x - 3.5, y + 3);
+      pinceau.fill();
+    } else if (point.pmr) {
       // En fauteuil : un carré orange, pour ne pas reposer sur la seule couleur.
       pinceau.fillStyle = COULEURS.nonPmr;
       pinceau.fillRect(x - 3, y - 3, 6, 6);
@@ -972,8 +1012,15 @@ function afficherSimulation(resultat) {
     const etatNoeud = resultat.noeuds[noeud.id()];
     const presents = etatNoeud.presents;
     const capacite = noeud.data("capacite");
-    noeud.data("simulation", presents + "/" + capacite);
-    noeud.data("infosSimulation", decrireTaux(etatNoeud.taux, etatNoeud.niveau));
+    let texte = presents + "/" + capacite;
+    if (resultat.incendie !== null && resultat.incendie.en_feu === noeud.id()) {
+      texte = "🔥 " + texte;
+    }
+    noeud.data("simulation", texte);
+    noeud.data("infosSimulation", decrireTaux(etatNoeud.taux, etatNoeud.niveau)
+      + "\nFumée : " + Math.round(etatNoeud.fumee) + " / 100"
+      + "\nStatut connu : " + etatNoeud.statut);
+    afficherFumee(noeud, etatNoeud.fumee, etatNoeud.statut);
     noeud.addClass("simule");
     colorerSelonNiveau(noeud, etatNoeud.niveau);
     // Un nœud plein est aussi cerclé de noir : la couleur seule ne suffit pas.
@@ -994,7 +1041,13 @@ function afficherSimulation(resultat) {
     }
     arete.data("infosSimulation", infos
       + "\nEn marche : " + etatArete.en_marche
-      + "\nEn attente au bout : " + etatArete.en_attente);
+      + "\nEn attente au bout : " + etatArete.en_attente
+      + "\nStatut connu : " + etatArete.statut);
+    if (etatArete.statut === "bloqué") {
+      arete.addClass("bloque");
+    } else {
+      arete.removeClass("bloque");
+    }
     colorerSelonNiveau(arete, etatArete.niveau);
     // La file d'attente est écrite à part : une arête bouchée en aval ne voit plus
     // entrer personne, et son taux paraît faible.
@@ -1022,6 +1075,7 @@ function afficherSimulation(resultat) {
     + compteurs.noeud + " dans un nœud, dont " + compteurs.en_visite + " en visite\n"
     + compteurs.arete + " en marche sur une arête\n"
     + compteurs.attente + " en attente d'une place";
+  afficherIncendie(resultat.incendie);
 }
 
 // Envoie les réglages au serveur, qui crée la simulation. Les visiteurs arrivent
@@ -1045,6 +1099,9 @@ async function creerSimulation() {
     body: JSON.stringify(demande)
   });
   lecture.creee = true;
+  // Une nouvelle simulation n'a pas de feu : on peut en allumer un.
+  incendie.choixDuNoeud = false;
+  document.getElementById("inc-allumer").disabled = false;
   afficherSimulation(await reponse.json());
 }
 
@@ -1145,6 +1202,9 @@ function effacerSimulation() {
   for (const element of cy.elements()) {
     element.removeClass("simule");
     element.removeClass("plein");
+    element.removeClass("fumee");
+    element.removeClass("enfume");
+    element.removeClass("bloque");
     enleverNiveau(element);
     element.data("infosSimulation", "");
   }
@@ -1152,6 +1212,120 @@ function effacerSimulation() {
   lecture.points = [];
   dessinerAgents();
   document.getElementById("sim-resultat").textContent = "";
+  document.getElementById("inc-resultat").textContent = "";
+  incendie.choixDuNoeud = false;
+  document.getElementById("inc-allumer").disabled = false;
+}
+
+// ---------------------------------------------------------------------------------------
+// Panneau « incendie.py » : allume un feu au clic dans la simulation en cours, puis montre
+// la fumée, les statuts détectés et les indicateurs de l'évacuation.
+// ---------------------------------------------------------------------------------------
+
+// « choixDuNoeud » : vrai entre le clic sur « Allumer un feu » et le clic sur un nœud.
+const incendie = {choixDuNoeud: false};
+
+// Montre la fumée réelle (halo) et le statut connu (bordure) d'un nœud, sans couleur.
+// Le halo grandit et fonce avec la fumée : 0 à 12 unités du plan, opacité 0 à 0,5.
+function afficherFumee(noeud, fumee, statut) {
+  if (fumee > 0) {
+    noeud.data("haloFumee", 12 * fumee / 100);
+    noeud.data("opaciteFumee", 0.5 * fumee / 100);
+    noeud.addClass("fumee");
+  } else {
+    noeud.removeClass("fumee");
+  }
+  if (statut === "enfumé") {
+    noeud.addClass("enfume");
+  } else {
+    noeud.removeClass("enfume");
+  }
+  if (statut === "bloqué") {
+    noeud.addClass("bloque");
+  } else {
+    noeud.removeClass("bloque");
+  }
+}
+
+// Écrit les indicateurs de l'évacuation sous le bouton (etat_de_l_incendie, serveur).
+function afficherIncendie(etatIncendie) {
+  const resultat = document.getElementById("inc-resultat");
+  if (etatIncendie === null) {
+    return;
+  }
+  let texte = "Feu en " + etatIncendie.en_feu + "\n";
+  if (!etatIncendie.alarme) {
+    resultat.textContent = texte + "Alarme : pas encore (aucun capteur n'a détecté la fumée)";
+    return;
+  }
+  const sas = [];
+  for (const identifiant in etatIncendie.charge) {
+    sas.push(identifiant + " : " + etatIncendie.charge[identifiant]);
+  }
+  texte = texte + "Alarme donnée : " + etatIncendie.presents + " présents dans la station\n"
+    + etatIncendie.sauves + " sauvés, " + etatIncendie.pieges + " piégés, "
+    + etatIncendie.a_bord + " encore à bord\n"
+    + "Sauvés par sas : " + (sas.length > 0 ? sas.join(", ") : "aucun pour l'instant");
+  if (etatIncendie.duree !== null) {
+    texte = texte + "\nÉvacuation terminée en " + etatIncendie.duree + " s";
+  }
+  resultat.textContent = texte;
+}
+
+// Pré-remplit α, θ₁, θ₂ et δ avec les valeurs de incendie.json.
+async function chargerReglagesDuFeu() {
+  const reponse = await fetch("/api/incendie/reglages");
+  const reglages = await reponse.json();
+  document.getElementById("inc-alpha").value = reglages.alpha;
+  document.getElementById("inc-theta1").value = reglages.theta1;
+  document.getElementById("inc-theta2").value = reglages.theta2;
+  document.getElementById("inc-delta").value = reglages.delta;
+}
+
+// Bouton « Allumer un feu » : le prochain clic sur un nœud y mettra le feu.
+function choisirLeFeu() {
+  incendie.choixDuNoeud = true;
+  document.getElementById("inc-resultat").textContent = "Cliquez sur le nœud à enflammer.";
+}
+
+// Clic sur un nœud après « Allumer un feu » : envoie le nœud et les réglages au serveur.
+// Sans simulation en cours, elle est d'abord créée.
+async function allumerAuClic(evenement) {
+  const noeud = evenement.target;
+  if (!incendie.choixDuNoeud || noeud.hasClass("station")) {
+    return;
+  }
+  incendie.choixDuNoeud = false;
+  // Comme pour un pas (jouerUnPas) : on attend la réponse en cours, et la demande est
+  // rangée dans pasEnRoute pour qu'aucun pas ne parte avant que le feu soit allumé.
+  if (lecture.pasEnRoute !== null) {
+    await lecture.pasEnRoute;
+  }
+  if (!lecture.creee) {
+    await creerSimulation();
+  }
+  const numero = lecture.numero;
+  const demande = {
+    noeud: noeud.id(),
+    alpha: Number(document.getElementById("inc-alpha").value),
+    theta1: Number(document.getElementById("inc-theta1").value),
+    theta2: Number(document.getElementById("inc-theta2").value),
+    delta: Number(document.getElementById("inc-delta").value)
+  };
+  lecture.pasEnRoute = fetch("/api/incendie/allumer", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(demande)
+  });
+  const reponse = await lecture.pasEnRoute;
+  const resultat = await reponse.json();
+  lecture.pasEnRoute = null;
+  if (numero !== lecture.numero) {
+    return;
+  }
+  // Un seul feu par simulation : « Recommencer » rend le bouton.
+  document.getElementById("inc-allumer").disabled = true;
+  afficherSimulation(resultat);
 }
 
 // Remplace tout le dessin par le réseau reçu, puis cadre la vue.
@@ -1217,6 +1391,10 @@ document.getElementById("sim-recommencer").addEventListener("click", recommencer
 document.getElementById("sim-arrivees").addEventListener("input", afficherAffluence);
 document.getElementById("sim-arrivees").addEventListener("change", changerAffluence);
 document.getElementById("sim-vitesse").addEventListener("change", changerVitesse);
+// Panneau incendie.py.
+document.getElementById("inc-allumer").addEventListener("click", choisirLeFeu);
+cy.on("tap", "node", allumerAuClic);
+chargerReglagesDuFeu();
 // Après F5, le navigateur peut remettre le curseur à sa dernière position : le texte
 // à côté de lui doit dire la même valeur.
 afficherAffluence();

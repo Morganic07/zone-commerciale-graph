@@ -10,6 +10,9 @@ Un agent est toujours dans l'un de ces trois états :
 - un nœud ne contient jamais plus de personnes que sa capacité (o_v ≤ c_v) ;
 - une arête ne laisse pas entrer plus de c_e · Δt personnes par pas (φ_e ≤ c_e · Δt).
 
+La fumée (epic 6) ralentit les agents et réduit le débit des arêtes : sans fumée, rien
+ne change.
+
 Un pas se joue en trois étapes : avancer, entrer, partir. Ce fichier ne fait que
 déplacer les agents et mesurer l'occupation : leur arrivée, le choix de leur chemin,
 leurs visites, leur départ et l'ordre des étapes sont dans demande.py.
@@ -17,6 +20,8 @@ leurs visites, leur départ et l'ordre des étapes sont dans demande.py.
 
 import random
 from dataclasses import dataclass
+
+from epic6_incendie.moteur.incendie import facteur_de_la_fumee, fumee_de_l_arete
 
 # Durée d'un pas de temps, en secondes (Δt, PLAN.md § 4.1).
 DUREE_DU_PAS = 1
@@ -41,6 +46,7 @@ class Agent:
     noeud: str = ""
     etat: str = "attente"  # « noeud », « arete » ou « attente »
     position: float = 0  # mètres parcourus sur l'arête
+    evacue: bool = False  # vrai s'il était dans la station en feu à l'alarme (epic 6)
 
 
 @dataclass
@@ -55,6 +61,7 @@ class Simulation:
     taux: dict  # « source|cible » → τ_e du dernier pas (absente : personne n'y est entré)
     crees: int = 0  # visiteurs arrivés depuis le début
     repartis: int = 0  # visiteurs repartis par leur sas
+    station_fermee: str = ""  # identifiant de la station en feu, fermée à l'alarme (epic 6)
 
 
 def creer_simulation(reseau, vitesse_valide, vitesse_pmr):
@@ -86,18 +93,34 @@ def creer_simulation(reseau, vitesse_valide, vitesse_pmr):
     )
 
 
+def dans_la_station_fermee(simulation, identifiant):
+    """Vrai pour un nœud de la station fermée : son identifiant commence par celui de la
+    station (« A:A8 » pour la station A). Hors incendie, aucune station n'est fermée."""
+    prefixe = simulation.station_fermee + ":"
+    return simulation.station_fermee != "" and identifiant.startswith(prefixe)
+
+
+def ferme_aux_visiteurs(simulation, identifiant):
+    """Vrai pour un nœud de la station fermée autre qu'un sas : les visiteurs n'y vont
+    plus, mais peuvent encore s'amarrer à ses sas."""
+    est_un_sas = simulation.noeuds[identifiant].type == "sas"
+    return dans_la_station_fermee(simulation, identifiant) and not est_un_sas
+
+
 def avancer(simulation):
-    """Étape 1 d'un pas : chaque agent sur une arête avance de v · Δt. Au bout, il passe
-    en attente. Complexité : O(A), A agents."""
+    """Étape 1 d'un pas : chaque agent sur une arête avance de v · Δt, où v dépend de son
+    profil et de la fumée de l'arête. Au bout, il passe en attente.
+    Complexité : O(A), A agents."""
     for agent in simulation.agents:
         if agent.etat == "arete":
             if agent.pmr:
                 vitesse = simulation.vitesse_pmr
             else:
                 vitesse = simulation.vitesse_valide
+            arete = simulation.aretes[(agent.noeud, agent.chemin[0])]
+            vitesse = vitesse * facteur_de_la_fumee(fumee_de_l_arete(arete, simulation.noeuds))
             agent.position = agent.position + vitesse * DUREE_DU_PAS
 
-            arete = simulation.aretes[(agent.noeud, agent.chemin[0])]
             if agent.position >= arete.longueur:
                 agent.etat = "attente"
 
@@ -123,12 +146,14 @@ def partir(simulation):
     encore de la place pour ce pas. Un agent arrivé au bout de son chemin reste dans son
     nœud. Complexité : O(A), A agents.
 
+    Dans la fumée, une arête laisse entrer moins de monde (entrees_permises).
     Calcule aussi le taux d'occupation de chaque arête, τ_e = φ_e / (c_e · Δt), gardé
     dans `simulation.taux` pour le choix des chemins (rerouter, demande.py).
     """
     # `entrees` compte les entrées de ce pas sur chaque arête (φ_e). Les deux sens d'une
     # arête comptent ensemble, sous la même clé « source|cible », dans l'ordre du fichier.
     entrees = {}
+    permises = {}
     taux = {}
     for agent in simulation.agents:
         if agent.etat == "noeud" and len(agent.chemin) > 0:
@@ -136,8 +161,9 @@ def partir(simulation):
             cle = arete.source + "|" + arete.cible
             if cle not in entrees:
                 entrees[cle] = 0
+                permises[cle] = entrees_permises(arete, simulation.noeuds)
 
-            if entrees[cle] + 1 <= arete.capacite_max * DUREE_DU_PAS:
+            if entrees[cle] < permises[cle]:
                 entrees[cle] = entrees[cle] + 1
                 taux[cle] = entrees[cle] / (arete.capacite_max * DUREE_DU_PAS)
                 depart = simulation.noeuds[agent.noeud]
@@ -146,6 +172,22 @@ def partir(simulation):
                 agent.position = 0
 
     simulation.taux = taux
+
+
+def entrees_permises(arete, noeuds):
+    """Nombre de personnes qui peuvent entrer sur l'arête pendant ce pas : c_e · Δt,
+    réduit par la fumée (facteur_de_la_fumee, incendie.py).
+
+    Une personne entre entière : la partie décimale est la chance d'une entrée de plus.
+    Avec 1,5, il en entre 1 ou 2, à pile ou face : 1,5 en moyenne. Sans fumée, c_e · Δt
+    est entier (PLAN.md § 2.1), et c'est exactement le nombre d'entrées permises.
+    """
+    fumee = fumee_de_l_arete(arete, noeuds)
+    limite = arete.capacite_max * DUREE_DU_PAS * facteur_de_la_fumee(fumee)
+    permises = int(limite)
+    if random.random() < limite - permises:
+        permises = permises + 1
+    return permises
 
 
 def niveau(taux):

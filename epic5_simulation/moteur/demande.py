@@ -8,6 +8,9 @@ longueur × (1 + β·τ), où τ est son taux d'occupation au dernier pas. Un vi
 fauteuil n'emprunte que des arêtes praticables en fauteuil, et personne ne passe par un
 nœud ou une arête bloqués : graphe_de_navigation les retire.
 
+Pendant un incendie (epic 6), la station en feu est fermée : plus personne n'y arrive,
+et seuls ses sas restent sur les trajets des visiteurs (PLAN.md § 5.4).
+
 Les réglages sont un dictionnaire : « arrivees_par_minute » (60 au plus), « part_pmr »
 (entre 0 et 1), « duree_visite_min » et « duree_visite_max » (en secondes), et « beta »
 (le poids de l'encombrement dans le choix du chemin).
@@ -15,22 +18,36 @@ Les réglages sont un dictionnaire : « arrivees_par_minute » (60 au plus), « 
 
 import random
 
-from epic4_algorithmes.moteur.chemins import dijkstra
+from epic4_algorithmes.moteur.chemins import chemins_d_evacuation, dijkstra
 from epic4_algorithmes.moteur.navigation import graphe_de_navigation
-from epic5_simulation.moteur.simulation import DUREE_DU_PAS, Agent, avancer, entrer, partir
+from epic5_simulation.moteur.simulation import (
+    DUREE_DU_PAS,
+    Agent,
+    avancer,
+    dans_la_station_fermee,
+    entrer,
+    ferme_aux_visiteurs,
+    partir,
+)
 
 
 def nouveau_visiteur(simulation, reseau, reglages):
-    """Crée un visiteur qui attend devant un sas tiré au sort."""
+    """Crée un visiteur qui attend devant un sas tiré au sort. La station fermée n'en
+    reçoit aucun, ni par ses sas, ni dans ses modules."""
     tous_les_sas = []
     for identifiant in simulation.noeuds:
-        if simulation.noeuds[identifiant].type == "sas":
+        ferme = dans_la_station_fermee(simulation, identifiant)
+        if simulation.noeuds[identifiant].type == "sas" and not ferme:
             tous_les_sas.append(identifiant)
     sas_d_arrivee = random.choice(tous_les_sas)
 
     # De 1 à 3 modules d'une station tirée au sort. Seuls les modules se visitent :
     # pas les carrefours, ni les sas.
-    station_choisie = random.choice(reseau.stations)
+    stations_ouvertes = []
+    for station_placee in reseau.stations:
+        if station_placee.id != simulation.station_fermee:
+            stations_ouvertes.append(station_placee)
+    station_choisie = random.choice(stations_ouvertes)
     modules = []
     for noeud in station_choisie.station.noeuds:
         if noeud.type == "module":
@@ -56,20 +73,53 @@ def nouveau_visiteur(simulation, reseau, reglages):
     simulation.crees = simulation.crees + 1
 
 
+def sans_la_station_fermee(graphe, simulation):
+    """Le graphe sans les nœuds de la station fermée, sauf ses sas : on ne la traverse
+    plus, mais on peut encore s'amarrer à ses sas. Complexité : O(V + E)."""
+    ouvert = {}
+    for noeud in graphe:
+        if not ferme_aux_visiteurs(simulation, noeud):
+            ouvert[noeud] = []
+            for voisin, cout_du_passage in graphe[noeud]:
+                if not ferme_aux_visiteurs(simulation, voisin):
+                    ouvert[noeud].append((voisin, cout_du_passage))
+    return ouvert
+
+
 def rerouter(simulation, reseau, reglages):
     """Chaque visiteur dans un nœud, qui va prendre une arête, calcule son chemin vers
     sa destination (le dernier nœud de son chemin), sur le graphe du moment.
 
     Il le recalcule donc à chaque nœud : il suit toujours le graphe du moment, même
-    quand une arête se bloque ou s'encombre.
+    quand une arête se bloque ou s'encombre. Les personnes qui évacuent suivent un autre
+    chemin (evacuation.py, epic 6).
+
+    Pendant un incendie, la destination d'un visiteur peut être un sas bloqué par la
+    fumée, celui où son vaisseau est amarré : il repart alors par le sas ouvert le plus
+    proche, ou par celui où il est déjà (décision de l'utilisatrice, 2026-12-02).
     Complexité : O(P·(V² + E)), P visiteurs prêts à partir (un Dijkstra chacun).
     """
     for agent in simulation.agents:
-        pret_a_partir = agent.etat == "noeud" and len(agent.chemin) > 0
+        pret_a_partir = agent.etat == "noeud" and len(agent.chemin) > 0 and not agent.evacue
         if pret_a_partir:
             destination = agent.chemin[-1]
             graphe = graphe_de_navigation(reseau, agent.pmr, reglages["beta"], simulation.taux)
+            graphe = sans_la_station_fermee(graphe, simulation)
             chemin, cout = dijkstra(graphe, agent.noeud, destination)
+
+            if len(chemin) == 0:
+                if simulation.noeuds[agent.noeud].type == "sas":
+                    # Il repart par ce sas, sans finir sa visite.
+                    agent.lieux = []
+                    chemin = [agent.noeud]
+                else:
+                    # Le chemin du sas le plus proche : on suit les nœuds suivants
+                    # (chemins_d_evacuation, epic 4) jusqu'à un sas.
+                    couts, suivants = chemins_d_evacuation(reseau, agent.pmr)
+                    chemin = [agent.noeud]
+                    while chemin[-1] in suivants:
+                        chemin.append(suivants[chemin[-1]])
+
             # Le chemin commence par le nœud où il est déjà : on le retire.
             chemin.pop(0)
             agent.chemin = chemin
@@ -110,18 +160,21 @@ def faire_visiter(simulation, reglages):
     simulation.agents = restent
 
 
+def faire_arriver(simulation, reseau, reglages):
+    """Un visiteur arrive pendant ce pas, ou aucun, au hasard. Avec 30 visiteurs par
+    minute, il en arrive un avec la probabilité 30 / 60 = 0,5 à chaque pas d'une
+    seconde. Jamais plus d'un par pas : 60 par minute au plus."""
+    probabilite = reglages["arrivees_par_minute"] * DUREE_DU_PAS / 60
+    if random.random() < probabilite:
+        nouveau_visiteur(simulation, reseau, reglages)
+
+
 def pas_avec_visiteurs(simulation, reseau, reglages):
     """Un pas de temps complet (PLAN.md § 4.2) : arrivées, déplacements (simulation.py),
     avec le choix du chemin juste avant de partir, puis visites.
     Complexité : O(A + D·(V² + E)), A agents, dont D lancent un Dijkstra pendant ce pas.
     """
-    # Un visiteur arrive pendant ce pas, ou aucun, au hasard. Avec 30 visiteurs par
-    # minute, il en arrive un avec la probabilité 30 / 60 = 0,5 à chaque pas d'une
-    # seconde. Jamais plus d'un par pas : 60 par minute au plus.
-    probabilite = reglages["arrivees_par_minute"] * DUREE_DU_PAS / 60
-    if random.random() < probabilite:
-        nouveau_visiteur(simulation, reseau, reglages)
-
+    faire_arriver(simulation, reseau, reglages)
     avancer(simulation)
     entrer(simulation)
     # Entre « entrer » et « partir » : un visiteur qui vient d'entrer dans un nœud
