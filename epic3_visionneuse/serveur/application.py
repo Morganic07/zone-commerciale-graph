@@ -259,16 +259,16 @@ def etat_de_l_incendie():
     # La courbe compte les personnes encore à bord, un nombre par pas depuis l'alarme.
     if 0 in evacuation.courbe:
         duree = (evacuation.courbe.index(0) + 1) * DUREE_DU_PAS
-    return {
-        "en_feu": evacuation.incendie.en_feu[0],
-        "alarme": evacuation.alarme,
-        "presents": evacuation.presents,
-        "sauves": evacuation.sauves,
-        "pieges": evacuation.pieges,
-        "a_bord": evacuation.presents - evacuation.sauves - evacuation.pieges,
-        "charge": evacuation.charge,
-        "duree": duree,
-    }
+    donnee_incendie = {}
+    donnee_incendie["en_feu"] = evacuation.incendie.en_feu[0]
+    donnee_incendie["alarme"] = evacuation.alarme
+    donnee_incendie["presents"] = evacuation.presents
+    donnee_incendie["sauves"] = evacuation.sauves
+    donnee_incendie["pieges"] = evacuation.pieges
+    donnee_incendie["a_bord"] = evacuation.presents - evacuation.sauves - evacuation.pieges
+    donnee_incendie["charge"] = evacuation.charge
+    donnee_incendie["duree"] = duree
+    return donnee_incendie
 
 
 def etat_de_la_simulation(simulation):
