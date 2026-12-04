@@ -54,20 +54,17 @@ Pour voir les plans et le réseau dès maintenant. Design **super simple** (déc
 
 ## Epic 5 — Simulation
 
-- [ ] **5.1 Pas de temps et contraintes.** Agents dans un nœud, sur une arête ou en attente ; avancée à vitesse `v·Δt` ; admission tirée au sort avec une graine.
-  *Critère :* sur 1000 pas, `o_v ≤ c_v` et `φ_e ≤ c_e·Δt` sont vrais à chaque pas ; deux exécutions avec la même graine donnent le même état.
-- [ ] **5.2 Demande.** Arrivées par les sas, choix d'une station puis de 1 à 3 modules, visite aléatoire, retour ; part de PMR.
+- [x] **5.1 Pas de temps et contraintes.** Agents dans un nœud, sur une arête ou en attente ; avancée à vitesse `v·Δt` ; admission tirée au sort. Sans graine (décision de l'utilisateur, 2026-11-26) : le hasard vient du module `random`, et deux exécutions ne donnent pas le même état.
+  *Critère :* sur 1000 pas, `o_v ≤ c_v` et `φ_e ≤ c_e·Δt` sont vrais à chaque pas.
+- [x] **5.2 Demande.** Arrivées par les sas, choix d'une station puis de 1 à 3 modules, visite aléatoire, retour ; part de PMR.
   *Critère :* conservation (créés = présents + repartis) à chaque pas ; la part de PMR observée est conforme au paramètre, à une tolérance près.
-- [ ] **5.3 Routage des agents.** Critère « moins encombré » par défaut, contrainte PMR, recalcul quand l'objectif ou le graphe change.
+- [x] **5.3 Routage des agents.** Critère « moins encombré » par défaut, contrainte PMR, recalcul quand l'objectif ou le graphe change.
   *Critère :* aucun agent PMR ne se trouve jamais sur une arête non PMR ; un agent se réoriente quand son arête suivante devient indisponible.
-- [ ] **5.4 Taux d'occupation et palette.** `τ_v`, `τ_e = φ_e / (c_e·Δt)`, niveau 1 à 5 avec les bornes 0,2 / 0,4 / 0,6 / 0,8.
+- [x] **5.4 Taux d'occupation et palette.** `τ_v`, `τ_e = φ_e / (c_e·Δt)`, niveau 1 à 5 avec les bornes 0,2 / 0,4 / 0,6 / 0,8.
   *Critère :* tests aux bornes exactes (0,2 → niveau 2, etc.) ; la file d'attente au bout d'une arête est exposée à part.
-- [ ] **5.5 Indicateurs de fréquentation.** Occupation moyenne et maximale, temps de trajet moyen, goulots ; export CSV.
-  *Critère :* sur une simulation minimale calculée à la main, les valeurs exportées sont exactes.
-- [ ] **5.6 Lecture de la simulation.** Routes (pas, recommencer, affluence) et affichage : lecture automatique, pas à pas, pause, vitesse, « Recommencer », curseur d'affluence, couleur d'occupation à 5 niveaux et sa légende.
+- [x] **5.5 Lecture de la simulation.** Routes (pas, recommencer, affluence) et affichage : lecture automatique, pas à pas, pause, vitesse, « Recommencer », curseur d'affluence, couleur d'occupation à 5 niveaux et sa légende.
   *Critère :* `/run` : les couleurs changent d'un pas à l'autre ; pause, pas à pas et « Recommencer » fonctionnent ; le curseur change le nombre d'arrivées.
-- [ ] **5.7 ⋆ Calque d'agents.** Agents dessinés sur un `<canvas>` qui suit le zoom et le déplacement de la vue.
-  *Critère :* `/run` avec l'affluence au maximum : l'animation reste fluide (sinon, bascule vers un compteur par nœud et par arête, décision consignée).
+
 
 ## Epic 6 — Incendie
 
@@ -123,7 +120,7 @@ Une story par question de la consigne (§ 4) :
 - [ ] **9.1 Chaîne de production.** `epic9_rapport/rapport.md`, scripts qui génèrent les figures, construction du PDF par pandoc.
   *Critère :* une seule commande produit `epic9_rapport/build/rapport.pdf` avec ses figures ; le dépôt est poussé sur un dépôt distant accessible au correcteur, et le rapport en donne le lien (livrable de la consigne § 5).
 - [ ] **9.2 Modélisation.** Transposition du sujet et sa table de correspondance, formats, plan des stations, accessibilité, palette et seuils justifiés, choix des agents.
-  *Critère :* chaque écart à la consigne est justifié en toutes lettres (sujet transposé, agents, palette à 5 niveaux, champs ajoutés, type `module` au lieu de `magasin`, sas comme nœuds sources, définition de l'accessibilité) ; les hypothèses sur les valeurs physiques sont listées à part.
+  *Critère :* chaque écart à la consigne est justifié en toutes lettres (sujet transposé, agents, palette à 5 niveaux, champs ajoutés, types `module`, `carrefour` et `sas` au lieu de `magasin`, `sanitaire`, `carrefour` et `sortie`, sas comme nœuds sources, définition de l'accessibilité) ; les hypothèses sur les valeurs physiques sont listées à part.
 - [ ] **9.3 Algorithmes.** Fonctions de coût, complexités, alternative écartée pour « moins encombré ».
   *Critère :* chaque algorithme a sa complexité justifiée ; les trois critères d'itinéraire sont illustrés sur un même trajet.
 - [ ] **9.4 Incendie.** Règles et paramètres justifiés, limite de la diffusion symétrique de la fumée ; réponses aux trois questions imposées, appuyées sur les indicateurs.

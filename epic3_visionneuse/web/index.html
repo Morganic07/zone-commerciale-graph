@@ -20,9 +20,8 @@
       <select id="filtre-type">
         <option value="">tous</option>
         <option value="module">module</option>
-        <option value="sanitaire">sanitaire</option>
         <option value="carrefour">carrefour</option>
-        <option value="sortie">sortie (sas)</option>
+        <option value="sas">sas</option>
       </select>
     </label>
     <label>Capteur de fumée
@@ -45,6 +44,7 @@
 
   <main>
     <div id="graphe"></div>
+    <canvas id="agents"></canvas>
     <div id="infobulle" hidden></div>
 
     <div class="panneaux">
@@ -128,6 +128,49 @@
       </div>
       <p id="evac-resultat" role="status"></p>
     </details>
+
+    <details class="panneau">
+      <summary>simulation.py</summary>
+      <p class="explication">
+        Des visiteurs arrivent par un sas tiré au hasard, visitent 1 à 3 modules d'une
+        station tirée au hasard, chacun pendant une durée tirée au sort (réglée dans
+        epic5_simulation/donnees/simulation.json), puis repartent par leur sas
+        d'arrivée (demande.py). À chaque nœud, un visiteur recalcule son chemin le moins
+        encombré, sans arête interdite s'il est en fauteuil (routage.py). Chaque pas
+        dure une seconde. Sur le plan, chaque nœud affiche « présents / capacité », et
+        chaque arête le nombre de personnes qui y marchent, puis celles qui attendent à
+        son bout. La couleur d'un nœud ou d'une arête dit son taux d'occupation τ, du
+        vert au rouge, en 5 niveaux (palette.py, voir la légende) ; un nœud plein est
+        aussi cerclé de noir, et une arête où des personnes attendent passe au rouge.
+        Survolez un nœud ou une arête : l'infobulle donne τ et son niveau.
+      </p>
+      <p class="explication">
+        Chaque visiteur est un point noir ; un visiteur en fauteuil, un carré orange.
+        Ceux qui attendent une place font la queue au bout de leur arête, ou sous leur
+        sas d'arrivée.
+      </p>
+      <label>Affluence : <span id="sim-arrivees-valeur">30 par minute</span>
+        <input id="sim-arrivees" type="range" value="30" min="0" max="60" step="5">
+      </label>
+      <label>Part en fauteuil (entre 0 et 1, prise en compte au départ et à « Recommencer »)
+        <input id="sim-pmr" type="number" value="0.1" min="0" max="1" step="0.1">
+      </label>
+      <label>Vitesse de la lecture
+        <select id="sim-vitesse">
+          <option value="1">1 pas par seconde</option>
+          <option value="2">2 pas par seconde</option>
+          <option value="5" selected>5 pas par seconde</option>
+          <option value="10">10 pas par seconde</option>
+          <option value="20">20 pas par seconde</option>
+        </select>
+      </label>
+      <div class="boutons">
+        <button id="sim-lecture" type="button">▶ Lecture</button>
+        <button id="sim-pas" type="button">1 pas</button>
+        <button id="sim-recommencer" type="button">↻ Recommencer</button>
+      </div>
+      <p id="sim-resultat" role="status"></p>
+    </details>
     </div>
 
     <aside class="legende" aria-label="Légende">
@@ -137,6 +180,16 @@
         <li><span class="trait arete"></span> Arête</li>
         <li><span class="trait non-pmr"></span> Arête interdite aux fauteuils</li>
         <li><span class="trait tunnel"></span> Tunnel entre stations</li>
+        <li><span class="forme visiteur"></span> Visiteur</li>
+        <li><span class="forme visiteur-pmr"></span> Visiteur en fauteuil</li>
+      </ul>
+      <p class="titre-legende">Occupation τ (simulation)</p>
+      <ul>
+        <li><span class="pastille niveau-1"></span> 1 : τ &lt; 0,2</li>
+        <li><span class="pastille niveau-2"></span> 2 : 0,2 ≤ τ &lt; 0,4</li>
+        <li><span class="pastille niveau-3"></span> 3 : 0,4 ≤ τ &lt; 0,6</li>
+        <li><span class="pastille niveau-4"></span> 4 : 0,6 ≤ τ &lt; 0,8</li>
+        <li><span class="pastille niveau-5"></span> 5 : τ ≥ 0,8, ou arête avec une file</li>
       </ul>
     </aside>
   </main>

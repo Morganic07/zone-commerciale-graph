@@ -2,7 +2,7 @@
 
 Deux sortes de fichiers :
 - stations/A.json, B.json… : le plan d'une station, une liste de nœuds et d'arêtes ;
-- reseau.json : la liste des stations, des sources et des tunnels qui les relient.
+- reseau.json : la liste des stations et des tunnels qui les relient.
 
 Fonctionnement : json.load transforme le fichier en dictionnaires et en listes Python,
 puis les fonctions lire_… recopient ces valeurs dans les objets du modèle (modele.py).
@@ -11,7 +11,7 @@ station_en_dictionnaire fait le chemin inverse, pour envoyer une station à la p
 
 import json
 
-from epic2_donnees.moteur.modele import Arete, Noeud, Reseau, Source, Station, StationDuReseau
+from epic2_donnees.moteur.modele import Arete, Noeud, Reseau, Station, StationDuReseau
 
 # ---------------------------------------------------------------------------------------
 # Stations (donnees/stations/*.json), au format imposé par la consigne
@@ -131,8 +131,8 @@ def charger_reseau(chemin):
     """Lit le fichier du réseau, puis le fichier de chaque station.
 
     Étapes : (1) chaque station est chargée depuis son fichier, puis ses identifiants
-    sont préfixés ; (2) les sources sont lues ; (3) les tunnels (« connexions ») sont
-    lus comme des arêtes ordinaires, entre identifiants déjà préfixés (« A:SAS1 »).
+    sont préfixés ; (2) les tunnels (« connexions ») sont lus comme des arêtes
+    ordinaires, entre identifiants déjà préfixés (« A:SAS1 »).
     Les fichiers des stations sont cherchés dans le même dossier que celui du réseau.
     Complexité : O(V + E), V nœuds et E arêtes en tout (chacun est lu une fois).
     """
@@ -158,20 +158,9 @@ def charger_reseau(chemin):
             station_du_reseau.y = donnee_station["y"]
         stations.append(station_du_reseau)
 
-    # (2) Les sources, d'où arrivent les visiteurs.
-    sources = []
-    for donnee_source in donnees["sources"]:
-        source = Source(id=donnee_source["id"], type=donnee_source["type"])
-        # Même chose : la position ne sert qu'à l'affichage.
-        if "x" in donnee_source:
-            source.x = donnee_source["x"]
-        if "y" in donnee_source:
-            source.y = donnee_source["y"]
-        sources.append(source)
-
-    # (3) Les tunnels, qui ont les mêmes champs qu'une arête de station.
+    # (2) Les tunnels, qui ont les mêmes champs qu'une arête de station.
     connexions = []
     for donnee_connexion in donnees["connexions"]:
         connexions.append(lire_arete(donnee_connexion))
 
-    return Reseau(stations=stations, sources=sources, connexions=connexions)
+    return Reseau(stations=stations, connexions=connexions)
