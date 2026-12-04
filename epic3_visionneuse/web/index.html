@@ -171,6 +171,40 @@
       </div>
       <p id="sim-resultat" role="status"></p>
     </details>
+
+    <details class="panneau">
+      <summary>incendie.py</summary>
+      <p class="explication">
+        Allume un feu dans la simulation en cours (evacuation.py) : cliquez sur
+        « Allumer un feu », puis sur un nœud. La fumée se diffuse de nœud en nœud (α), les
+        capteurs la détectent au-delà de θ₁ (enfumé) et de θ₂ (bloqué), avec δ secondes
+        de retard pour un nœud sans capteur. À la première détection, l'alarme sonne :
+        les occupants de la station évacuent vers le sas le plus proche, et la station
+        ne reçoit plus personne. Un seul feu par simulation : « Recommencer » l'éteint.
+      </p>
+      <p class="explication">
+        Sur le plan, la fumée réelle est un halo gris, d'autant plus large qu'elle est
+        épaisse. Un nœud enfumé a une bordure en tirets, un nœud bloqué une bordure
+        double, une arête bloquée une barrière en son milieu, et le nœud en feu porte 🔥.
+        Une personne qui évacue est un triangle.
+      </p>
+      <label>α (diffusion, entre 0 et 1)
+        <input id="inc-alpha" type="number" min="0" max="1" step="0.01">
+      </label>
+      <label>θ₁ (seuil « enfumé », entre 0 et 100)
+        <input id="inc-theta1" type="number" min="0" max="100" step="5">
+      </label>
+      <label>θ₂ (seuil « bloqué », plus grand que θ₁)
+        <input id="inc-theta2" type="number" min="0" max="100" step="5">
+      </label>
+      <label>δ (retard des nœuds sans capteur, en secondes)
+        <input id="inc-delta" type="number" min="0" step="1">
+      </label>
+      <div class="boutons">
+        <button id="inc-allumer" type="button">🔥 Allumer un feu</button>
+      </div>
+      <p id="inc-resultat" role="status"></p>
+    </details>
     </div>
 
     <aside class="legende" aria-label="Légende">
@@ -190,6 +224,14 @@
         <li><span class="pastille niveau-3"></span> 3 : 0,4 ≤ τ &lt; 0,6</li>
         <li><span class="pastille niveau-4"></span> 4 : 0,6 ≤ τ &lt; 0,8</li>
         <li><span class="pastille niveau-5"></span> 5 : τ ≥ 0,8, ou arête avec une file</li>
+      </ul>
+      <p class="titre-legende">Incendie</p>
+      <ul>
+        <li><span class="forme fumee"></span> Fumée réelle (halo)</li>
+        <li><span class="forme enfume"></span> Nœud enfumé</li>
+        <li><span class="forme bloque"></span> Nœud bloqué</li>
+        <li><span class="trait barriere"></span> Arête bloquée</li>
+        <li><span class="forme visiteur-evacue"></span> Personne qui évacue</li>
       </ul>
     </aside>
   </main>

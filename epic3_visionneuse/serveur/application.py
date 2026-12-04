@@ -16,13 +16,15 @@ from epic4_algorithmes.moteur.chemins import (
 )
 from epic4_algorithmes.moteur.navigation import graphe_de_navigation
 from epic5_simulation.moteur.demande import pas_avec_visiteurs
-from epic5_simulation.moteur.simulation import creer_simulation, niveau
+from epic5_simulation.moteur.simulation import DUREE_DU_PAS, creer_simulation, niveau
+from epic6_incendie.moteur.evacuation import allumer_le_feu, pas_pendant_l_incendie
 
 # Racine du projet : serveur/ est dans epic3_visionneuse/, lui-même à la racine.
 RACINE = Path(__file__).resolve().parent.parent.parent
 RESEAU_PAR_DEFAUT = RACINE / "epic2_donnees" / "donnees" / "reseau.json"
 PARAMETRES = RACINE / "epic2_donnees" / "donnees" / "parametres.json"
 REGLAGES_SIMULATION = RACINE / "epic5_simulation" / "donnees" / "simulation.json"
+REGLAGES_INCENDIE = RACINE / "epic6_incendie" / "donnees" / "incendie.json"
 DOSSIER_WEB = RACINE / "epic3_visionneuse" / "web"
 
 
@@ -52,8 +54,17 @@ def reseau_en_dictionnaire(reseau):
 
 # Ce que le serveur garde en mémoire : le chemin du fichier du réseau, la simulation
 # en cours (None tant qu'on n'en a pas créé), le réseau sur lequel elle tourne, ses
-# réglages (voir demande.py) et le nombre de pas déjà joués.
-etat = {"chemin": None, "simulation": None, "reseau": None, "reglages": None, "pas": 0}
+# réglages (voir demande.py), le nombre de pas déjà joués, et l'incendie avec ses
+# réglages (evacuation.py ; None tant qu'aucun feu n'est allumé).
+etat = {
+    "chemin": None,
+    "simulation": None,
+    "reseau": None,
+    "reglages": None,
+    "pas": 0,
+    "evacuation": None,
+    "reglages_du_feu": None,
+}
 
 
 def donner_reseau():
@@ -181,13 +192,24 @@ def creer_la_simulation(demande=Body()):
     etat["reglages"] = reglages
     etat["simulation"] = simulation
     etat["pas"] = 0
+    etat["evacuation"] = None
     return etat_de_la_simulation(simulation)
 
 
 def jouer_un_pas():
     """Route POST /api/simulation/pas : joue un pas de temps (arrivées, déplacements,
-    visites) et renvoie le nouvel état."""
-    pas_avec_visiteurs(etat["simulation"], etat["reseau"], etat["reglages"])
+    visites) et renvoie le nouvel état. Une fois un feu allumé, c'est un pas pendant
+    l'incendie (evacuation.py)."""
+    if etat["evacuation"] is None:
+        pas_avec_visiteurs(etat["simulation"], etat["reseau"], etat["reglages"])
+    else:
+        pas_pendant_l_incendie(
+            etat["simulation"],
+            etat["reseau"],
+            etat["evacuation"],
+            etat["reglages"],
+            etat["reglages_du_feu"],
+        )
     etat["pas"] = etat["pas"] + 1
     return etat_de_la_simulation(etat["simulation"])
 
@@ -199,18 +221,71 @@ def changer_l_affluence(demande=Body()):
     etat["reglages"]["arrivees_par_minute"] = demande["arrivees_par_minute"]
 
 
+def donner_reglages_du_feu():
+    """Route GET /api/incendie/reglages : les réglages de départ du feu
+    (epic6_incendie/donnees/incendie.json), pour pré-remplir les champs de la page."""
+    with open(REGLAGES_INCENDIE, encoding="utf-8") as fichier:
+        return json.load(fichier)
+
+
+def allumer_un_feu(demande=Body()):
+    """Route POST /api/incendie/allumer : met le feu à un nœud de la simulation en
+    cours (evacuation.py). Un seul feu par simulation : l'incendie est limité à une
+    station (PLAN.md § 5).
+
+    La demande contient « noeud » (« A:A8 ») et les réglages choisis sur la page :
+    « alpha », « theta1 », « theta2 » et « delta ». L'intensité du feu est lue dans
+    incendie.json. Renvoie l'état de la simulation (voir etat_de_la_simulation).
+    """
+    reglages_du_feu = donner_reglages_du_feu()
+    for nom in ["alpha", "theta1", "theta2", "delta"]:
+        reglages_du_feu[nom] = demande[nom]
+    etat["evacuation"] = allumer_le_feu(etat["reseau"], [demande["noeud"]])
+    etat["reglages_du_feu"] = reglages_du_feu
+    return etat_de_la_simulation(etat["simulation"])
+
+
+def etat_de_l_incendie():
+    """Les indicateurs de l'évacuation (PLAN.md § 5.4), ou None sans feu :
+    - « en_feu » : le nœud en feu ; « alarme » : vrai une fois l'alarme donnée ;
+    - « presents » (à l'alarme), « sauves », « pieges », « a_bord » (encore à évacuer) ;
+    - « charge » : sas → personnes sauvées par ce sas ;
+    - « duree » : la durée de l'évacuation en secondes, None tant qu'elle n'est pas finie.
+    """
+    evacuation = etat["evacuation"]
+    if evacuation is None:
+        return None
+    duree = None
+    # La courbe compte les personnes encore à bord, un nombre par pas depuis l'alarme.
+    if 0 in evacuation.courbe:
+        duree = (evacuation.courbe.index(0) + 1) * DUREE_DU_PAS
+    return {
+        "en_feu": evacuation.incendie.en_feu[0],
+        "alarme": evacuation.alarme,
+        "presents": evacuation.presents,
+        "sauves": evacuation.sauves,
+        "pieges": evacuation.pieges,
+        "a_bord": evacuation.presents - evacuation.sauves - evacuation.pieges,
+        "charge": evacuation.charge,
+        "duree": duree,
+    }
+
+
 def etat_de_la_simulation(simulation):
     """Ce que la page affiche :
     - « pas » : le nombre de pas joués (un pas = une seconde) ;
     - « noeuds » : pour chaque nœud, le nombre de personnes présentes, son taux
-      d'occupation τ_v = o_v / c_v et le niveau de ce taux (niveau, simulation.py) ;
+      d'occupation τ_v = o_v / c_v et le niveau de ce taux (niveau, simulation.py),
+      sa fumée réelle (« fumee », de 0 à 100) et son statut connu (« statut ») ;
     - « aretes » : pour chaque arête, rangée sous « source vers cible » comme dans la
       page, le nombre de personnes qui y marchent, celui qui attend une place à son bout
       (montré à part : une arête bouchée en aval ne voit plus entrer personne, son τ_e
-      paraît donc faible), son taux τ_e du dernier pas et le niveau de ce taux ;
+      paraît donc faible), son taux τ_e du dernier pas, le niveau de ce taux et son
+      statut connu ;
     - « compteurs » : le nombre d'agents dans chaque état, dont ceux en visite dans un
       module, et le nombre de visiteurs arrivés (« crees ») et repartis depuis le début ;
-    - « agents » : pour chaque agent, de quoi le dessiner (voir agent_en_dictionnaire).
+    - « agents » : pour chaque agent, de quoi le dessiner (voir agent_en_dictionnaire) ;
+    - « incendie » : les indicateurs de l'évacuation (voir etat_de_l_incendie).
     """
     noeuds = {}
     for identifiant in simulation.noeuds:
@@ -220,6 +295,8 @@ def etat_de_la_simulation(simulation):
         donnee_noeud["presents"] = noeud.occupation
         donnee_noeud["taux"] = taux_noeud
         donnee_noeud["niveau"] = niveau(taux_noeud)
+        donnee_noeud["fumee"] = noeud.niveau_fumee
+        donnee_noeud["statut"] = noeud.statut
         noeuds[identifiant] = donnee_noeud
 
     # Chaque arête est rangée deux fois dans simulation.aretes (une par sens) : la
@@ -239,6 +316,7 @@ def etat_de_la_simulation(simulation):
         donnee_arete["en_attente"] = 0
         donnee_arete["taux"] = taux_arete
         donnee_arete["niveau"] = niveau(taux_arete)
+        donnee_arete["statut"] = arete.statut
         aretes[cle] = donnee_arete
 
     compteurs = {"noeud": 0, "arete": 0, "attente": 0, "en_visite": 0}
@@ -275,6 +353,7 @@ def etat_de_la_simulation(simulation):
         "aretes": aretes,
         "compteurs": compteurs,
         "agents": liste_agents,
+        "incendie": etat_de_l_incendie(),
     }
 
 
@@ -285,7 +364,8 @@ def agent_en_dictionnaire(simulation, agent):
     - « noeud » : le nœud où il est, ou celui qu'il vient de quitter ("" s'il n'est
       encore entré nulle part) ;
     - « suivant » : le nœud suivant de son chemin ("" s'il est arrivé) ;
-    - « avance » : la part de l'arête déjà parcourue, entre 0 et 1 (0 hors d'une arête).
+    - « avance » : la part de l'arête déjà parcourue, entre 0 et 1 (0 hors d'une arête) ;
+    - « evacue » : vrai s'il évacue la station en feu.
     """
     suivant = ""
     if len(agent.chemin) > 0:
@@ -303,6 +383,7 @@ def agent_en_dictionnaire(simulation, agent):
     donnee_agent["noeud"] = agent.noeud
     donnee_agent["suivant"] = suivant
     donnee_agent["avance"] = avance
+    donnee_agent["evacue"] = agent.evacue
     return donnee_agent
 
 
@@ -319,6 +400,8 @@ def creer_application(chemin_reseau):
     application.add_api_route("/api/simulation/pas", jouer_un_pas, methods=["POST"])
     application.add_api_route("/api/simulation/affluence", changer_l_affluence,
                               methods=["POST"])
+    application.add_api_route("/api/incendie/reglages", donner_reglages_du_feu, methods=["GET"])
+    application.add_api_route("/api/incendie/allumer", allumer_un_feu, methods=["POST"])
 
     # Tout le reste est la page : web/index.html et ses fichiers.
     application.mount("/", StaticFiles(directory=DOSSIER_WEB, html=True))

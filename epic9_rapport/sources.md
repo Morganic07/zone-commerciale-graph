@@ -55,4 +55,46 @@ dans le guide lui-même.
 
 ## Hypothèses
 
-Aucune pour l'instant.
+### Vitesse et débit dans la fumée : la moitié à 100 de fumée
+
+Facteur `1 − f/200` sur la vitesse et le débit, f entre 0 et 100 (`facteur_de_la_fumee`,
+`epic6_incendie/moteur/incendie.py`). Raisonnement : la fumée réduit la visibilité, donc
+la vitesse de marche, et le débit d'un passage suit la vitesse. La consigne demande une
+baisse proportionnelle au niveau de fumée, sans donner de coefficient. Le minimum de 0,5
+évite qu'une personne reste immobile au milieu de la fumée, ce qui en ferait une
+victime sans que le modèle l'ait décidé. **À confronter dans le rapport** aux mesures
+de vitesse de marche dans la fumée publiées par la littérature sur l'évacuation.
+
+### Diffusion de la fumée : α = 0,02 et s = 1
+
+Valeurs de `epic6_incendie/donnees/incendie.json` (décision de l'utilisatrice,
+2026-12-02). La consigne ne donne aucune valeur, et α comme s n'ont pas d'unité
+physique mesurable. On les règle donc sur des durées que l'on peut comparer à la
+réalité :
+- **le nœud en feu devient intenable en θ2 / s pas**, car sa fumée ne fait que monter :
+  avec s = 1 et θ2 = 60, une minute ;
+- **toute la station est intenable en 3 min 30 environ** (station A, feu en A8). C'est
+  l'ordre de grandeur de l'embrasement généralisé d'une pièce meublée moderne, moins de
+  5 minutes : S. Kerber, « Analysis of Changing Residential Fire Dynamics and Its
+  Implications on Firefighter Operational Timeframes », *Fire Technology* 48, 2012.
+  **À vérifier dans l'original** : chiffre cité de mémoire ;
+- **α est petit devant s** : la fumée s'accumule d'abord dans le module en feu, puis
+  gagne ses voisins.
+
+Étude de sensibilité (station A, feu en A8, réseau rempli pendant 600 pas à 60
+arrivées par minute, trois essais par réglage, 2026-12-02) :
+
+| α | s | alarme | A8 bloqué | toute la station bloquée | piégés |
+|---|---|---|---|---|---|
+| 0,1 | 10 | 3 s | 7 s | 37 s | ≈ 89 % |
+| 0,05 | 2 | 11 s | 31 s | 1 min 29 | ≈ 53 % |
+| 0,02 | 2 | 11 s | 31 s | 3 min | ≈ 50 % |
+| 0,05 | 1 | 21 s | 1 min | 2 min | ≈ 31 % |
+| **0,02** | **1** | **21 s** | **1 min** | **3 min 29** | **≈ 33 %** |
+| 0,05 | 0,5 | 41 s | 2 min | 3 min | ≈ 3 % |
+| 0,02 | 0,5 | 41 s | 2 min | 4 min 27 | ≈ 2 % |
+
+Le réglage retenu donne un scénario instructif : une partie des occupants est sauvée,
+une partie piégée. Avec 0,1 et 10 (premier réglage), presque tout le monde est piégé ;
+avec s = 0,5, presque personne. Dans les deux cas, les questions du rapport n'auraient
+rien à comparer.
