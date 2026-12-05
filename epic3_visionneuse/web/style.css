@@ -11,6 +11,12 @@
   --bord-source: #A16207;
   --focus: #3B6EA8;
   --non-pmr: #C2410C;
+  /* Occupation, du vert au rouge (niveaux 1 à 5, palette.py). */
+  --niveau-1: #1A9641;
+  --niveau-2: #A6D96A;
+  --niveau-3: #FDAE61;
+  --niveau-4: #F46D43;
+  --niveau-5: #D73027;
 }
 
 * {
@@ -126,6 +132,14 @@ main {
   inset: 0;
 }
 
+/* Panneau « simulation.py » : calque des agents, posé exactement sur le graphe.
+   Il laisse passer les clics et la souris vers le graphe en dessous. */
+#agents {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
 /* Panneaux « navigation.py » et « chemins.py » : l'un sous l'autre, en haut à droite du
    plan. Chacun se déplie au clic. */
 .panneaux {
@@ -202,7 +216,8 @@ main {
 
 /* Le résultat tient sur plusieurs lignes : le chemin, puis son coût. */
 #chemin-resultat,
-#evac-resultat {
+#evac-resultat,
+#inc-resultat {
   margin: 10px 0 4px;
   white-space: pre-wrap;
 }
@@ -272,6 +287,110 @@ main {
   background: var(--source);
 }
 
+/* Les agents de la simulation, dessinés comme sur le calque (visionneuse.js,
+   dessinerAgents) : un point noir, ou un carré orange pour un fauteuil. */
+.forme.visiteur {
+  width: 5px;
+  height: 5px;
+  margin: 0 7.5px;
+  border-radius: 50%;
+  background: var(--encre);
+}
+
+.forme.visiteur-pmr {
+  width: 6px;
+  height: 6px;
+  margin: 0 7px;
+  background: var(--non-pmr);
+}
+
+/* Une personne qui évacue : un triangle (dessinerAgents). */
+.forme.visiteur-evacue {
+  width: 0;
+  height: 0;
+  margin: 0 5px;
+  border-right: 5px solid transparent;
+  border-bottom: 8px solid var(--encre);
+  border-left: 5px solid transparent;
+}
+
+/* L'incendie, montré sans couleur : halo, bordures en tirets ou double (STYLE). */
+.forme.fumee {
+  width: 10px;
+  height: 10px;
+  margin: 0 5px;
+  border-radius: 50%;
+  background: var(--point);
+  box-shadow: 0 0 0 4px rgba(82, 96, 109, 0.4);
+}
+
+.forme.enfume,
+.forme.bloque {
+  width: 14px;
+  height: 14px;
+  margin: 0 3px;
+  border-radius: 50%;
+  background: var(--point);
+}
+
+.forme.enfume {
+  border: 2px dashed var(--encre);
+}
+
+.forme.bloque {
+  border: 4px double var(--encre);
+}
+
+/* Une arête bloquée : une barrière ⊥ en son milieu. */
+.trait.barriere {
+  position: relative;
+}
+
+.trait.barriere::after {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: -6px;
+  height: 10px;
+  border-left: 2px solid var(--encre);
+}
+
+.titre-legende {
+  margin: 8px 0 2px;
+  font-weight: 600;
+}
+
+/* Les 5 couleurs d'occupation de la simulation. */
+.pastille {
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin: 0 4px;
+  border: 1px solid var(--encre-douce);
+  border-radius: 50%;
+}
+
+.pastille.niveau-1 {
+  background: var(--niveau-1);
+}
+
+.pastille.niveau-2 {
+  background: var(--niveau-2);
+}
+
+.pastille.niveau-3 {
+  background: var(--niveau-3);
+}
+
+.pastille.niveau-4 {
+  background: var(--niveau-4);
+}
+
+.pastille.niveau-5 {
+  background: var(--niveau-5);
+}
+
 .trait {
   display: inline-block;
   flex: none;
@@ -291,6 +410,12 @@ main {
 @media (max-width: 700px) {
   #graphe {
     position: relative;
+    height: 60vh;
+  }
+
+  /* Le calque des agents garde la hauteur du graphe. */
+  #agents {
+    bottom: auto;
     height: 60vh;
   }
 

@@ -8,17 +8,18 @@ from dataclasses import dataclass
 
 @dataclass
 class Noeud:
-    """Un module (type « module », qui remplace le « magasin » de la consigne),
-    un module d'hygiène (« sanitaire »), une jonction (« carrefour ») ou un sas
-    (« sortie »)."""
+    """Un nœud d'une station : un module (« module », qu'on visite), une jonction
+    (« carrefour ») ou un sas (« sas »), par où l'on entre dans la station et par où
+    l'on en sort. Ces trois valeurs remplacent celles de la consigne (magasin, sanitaire,
+    carrefour, sortie) : voir PLAN.md § 2.1."""
 
     id: str
-    type: str
+    type: str  # « module », « carrefour » ou « sas »
     capacite_max: int  # nombre maximal de personnes
     occupation: int  # nombre de personnes présentes
     capteur_fumee: bool
     niveau_fumee: float  # entre 0 et 100
-    statut: str  # « libre », « enfumé », « bloqué » ou « sortie »
+    statut: str  # « libre », « enfumé », « bloqué » ou « sortie » (celui des sas)
     x: float = 0  # position sur le plan (0 si le fichier n'en donne pas)
     y: float = 0
 
@@ -58,20 +59,9 @@ class StationDuReseau:
 
 
 @dataclass
-class Source:
-    """Un point d'arrivée des visiteurs, de capacité illimitée."""
-
-    id: str
-    type: str  # « spatioport », « habitat » ou « relais »
-    x: float = 0  # position sur la vue d'ensemble (0 si le fichier n'en donne pas)
-    y: float = 0
-
-
-@dataclass
 class Reseau:
-    """Le réseau : des stations, des sources, et les tunnels (connexions) qui relient
-    une source ou la sortie d'une station à une autre source ou une autre sortie."""
+    """Le réseau : des stations, et les tunnels (connexions) qui relient le sas d'une
+    station au sas d'une autre. Les visiteurs arrivent par les sas (PLAN.md § 2.2)."""
 
     stations: list[StationDuReseau]
-    sources: list[Source]
     connexions: list[Arete]

@@ -162,11 +162,11 @@ def chemins_d_evacuation(reseau, pmr):
     """
     graphe = graphe_de_navigation(reseau, pmr, 0, {})
 
-    # Les sorties praticables. Une sortie bloquée n'est pas dans le graphe.
+    # Les sorties praticables : les sas. Un sas bloqué n'est pas dans le graphe.
     sorties = []
     for station_placee in reseau.stations:
         for noeud in station_placee.station.noeuds:
-            if noeud.type == "sortie" and noeud.id in graphe:
+            if noeud.type == "sas" and noeud.id in graphe:
                 sorties.append(noeud.id)
 
     couts, suivants = dijkstra_multi_sources(graphe, sorties)

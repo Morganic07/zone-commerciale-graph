@@ -20,9 +20,8 @@
       <select id="filtre-type">
         <option value="">tous</option>
         <option value="module">module</option>
-        <option value="sanitaire">sanitaire</option>
         <option value="carrefour">carrefour</option>
-        <option value="sortie">sortie (sas)</option>
+        <option value="sas">sas</option>
       </select>
     </label>
     <label>Capteur de fumée
@@ -45,6 +44,7 @@
 
   <main>
     <div id="graphe"></div>
+    <canvas id="agents"></canvas>
     <div id="infobulle" hidden></div>
 
     <div class="panneaux">
@@ -77,9 +77,10 @@
     <details class="panneau">
       <summary>chemins.py</summary>
       <p class="explication">
-        Lance, selon le critère, <code>plus_court_chemin</code>,
-        <code>chemin_le_moins_encombre</code> ou <code>chemin_pmr</code> du moteur Python
-        (algorithme de Dijkstra) : le chemin trouvé se dessine en noir sur le plan.
+        Lance <code>plus_court_chemin</code>, <code>chemin_le_moins_encombre</code> et
+        <code>chemin_pmr</code> du moteur Python (algorithme de Dijkstra) sur le même trajet :
+        les trois chemins s'écrivent l'un sous l'autre avec leur coût, et celui du critère
+        choisi se dessine en noir sur le plan.
       </p>
       <label>Départ
         <input id="chemin-depart" type="text" placeholder="ex. A1" autocomplete="off">
@@ -87,7 +88,7 @@
       <label>Arrivée
         <input id="chemin-arrivee" type="text" placeholder="ex. B3" autocomplete="off">
       </label>
-      <label>Critère
+      <label>Critère dessiné
         <select id="chemin-critere">
           <option value="plus_court">plus court (coût = longueur)</option>
           <option value="moins_encombre">moins encombré (longueur × (1 + β × τ))</option>
@@ -104,7 +105,7 @@
         <input id="chemin-beta" type="number" value="1" min="0" step="0.5">
       </label>
       <div class="boutons">
-        <button id="chemin-lancer" type="button">Chercher le chemin</button>
+        <button id="chemin-lancer" type="button">Chercher les chemins</button>
         <button id="chemin-effacer" type="button">Effacer</button>
       </div>
       <p id="chemin-resultat" role="status"></p>
@@ -127,6 +128,83 @@
       </div>
       <p id="evac-resultat" role="status"></p>
     </details>
+
+    <details class="panneau">
+      <summary>simulation.py</summary>
+      <p class="explication">
+        Des visiteurs arrivent par un sas tiré au hasard, visitent 1 à 3 modules d'une
+        station tirée au hasard, chacun pendant une durée tirée au sort (réglée dans
+        epic5_simulation/donnees/simulation.json), puis repartent par leur sas
+        d'arrivée (demande.py). À chaque nœud, un visiteur recalcule son chemin le moins
+        encombré, sans arête interdite s'il est en fauteuil (routage.py). Chaque pas
+        dure une seconde. Sur le plan, chaque nœud affiche « présents / capacité », et
+        chaque arête le nombre de personnes qui y marchent, puis celles qui attendent à
+        son bout. La couleur d'un nœud ou d'une arête dit son taux d'occupation τ, du
+        vert au rouge, en 5 niveaux (palette.py, voir la légende) ; un nœud plein est
+        aussi cerclé de noir, et une arête où des personnes attendent passe au rouge.
+        Survolez un nœud ou une arête : l'infobulle donne τ et son niveau.
+      </p>
+      <p class="explication">
+        Chaque visiteur est un point noir ; un visiteur en fauteuil, un carré orange.
+        Ceux qui attendent une place font la queue au bout de leur arête, ou sous leur
+        sas d'arrivée.
+      </p>
+      <label>Affluence : <span id="sim-arrivees-valeur">30 par minute</span>
+        <input id="sim-arrivees" type="range" value="30" min="0" max="60" step="5">
+      </label>
+      <label>Part en fauteuil (entre 0 et 1, prise en compte au départ et à « Recommencer »)
+        <input id="sim-pmr" type="number" value="0.1" min="0" max="1" step="0.1">
+      </label>
+      <label>Vitesse de la lecture
+        <select id="sim-vitesse">
+          <option value="1">1 pas par seconde</option>
+          <option value="2">2 pas par seconde</option>
+          <option value="5" selected>5 pas par seconde</option>
+          <option value="10">10 pas par seconde</option>
+          <option value="20">20 pas par seconde</option>
+        </select>
+      </label>
+      <div class="boutons">
+        <button id="sim-lecture" type="button">▶ Lecture</button>
+        <button id="sim-pas" type="button">1 pas</button>
+        <button id="sim-recommencer" type="button">↻ Recommencer</button>
+      </div>
+      <p id="sim-resultat" role="status"></p>
+    </details>
+
+    <details class="panneau">
+      <summary>incendie.py</summary>
+      <p class="explication">
+        Allume un feu dans la simulation en cours (evacuation.py) : cliquez sur
+        « Allumer un feu », puis sur un nœud. La fumée se diffuse de nœud en nœud (α), les
+        capteurs la détectent au-delà de θ₁ (enfumé) et de θ₂ (bloqué), avec δ secondes
+        de retard pour un nœud sans capteur. À la première détection, l'alarme sonne :
+        les occupants de la station évacuent vers le sas le plus proche, et la station
+        ne reçoit plus personne. Un seul feu par simulation : « Recommencer » l'éteint.
+      </p>
+      <p class="explication">
+        Sur le plan, la fumée réelle est un halo gris, d'autant plus large qu'elle est
+        épaisse. Un nœud enfumé a une bordure en tirets, un nœud bloqué une bordure
+        double, une arête bloquée une barrière en son milieu, et le nœud en feu porte 🔥.
+        Une personne qui évacue est un triangle.
+      </p>
+      <label>α (diffusion, entre 0 et 1)
+        <input id="inc-alpha" type="number" min="0" max="1" step="0.01">
+      </label>
+      <label>θ₁ (seuil « enfumé », entre 0 et 100)
+        <input id="inc-theta1" type="number" min="0" max="100" step="5">
+      </label>
+      <label>θ₂ (seuil « bloqué », plus grand que θ₁)
+        <input id="inc-theta2" type="number" min="0" max="100" step="5">
+      </label>
+      <label>δ (retard des nœuds sans capteur, en secondes)
+        <input id="inc-delta" type="number" min="0" step="1">
+      </label>
+      <div class="boutons">
+        <button id="inc-allumer" type="button">🔥 Allumer un feu</button>
+      </div>
+      <p id="inc-resultat" role="status"></p>
+    </details>
     </div>
 
     <aside class="legende" aria-label="Légende">
@@ -136,6 +214,24 @@
         <li><span class="trait arete"></span> Arête</li>
         <li><span class="trait non-pmr"></span> Arête interdite aux fauteuils</li>
         <li><span class="trait tunnel"></span> Tunnel entre stations</li>
+        <li><span class="forme visiteur"></span> Visiteur</li>
+        <li><span class="forme visiteur-pmr"></span> Visiteur en fauteuil</li>
+      </ul>
+      <p class="titre-legende">Occupation τ (simulation)</p>
+      <ul>
+        <li><span class="pastille niveau-1"></span> 1 : τ &lt; 0,2</li>
+        <li><span class="pastille niveau-2"></span> 2 : 0,2 ≤ τ &lt; 0,4</li>
+        <li><span class="pastille niveau-3"></span> 3 : 0,4 ≤ τ &lt; 0,6</li>
+        <li><span class="pastille niveau-4"></span> 4 : 0,6 ≤ τ &lt; 0,8</li>
+        <li><span class="pastille niveau-5"></span> 5 : τ ≥ 0,8, ou arête avec une file</li>
+      </ul>
+      <p class="titre-legende">Incendie</p>
+      <ul>
+        <li><span class="forme fumee"></span> Fumée réelle (halo)</li>
+        <li><span class="forme enfume"></span> Nœud enfumé</li>
+        <li><span class="forme bloque"></span> Nœud bloqué</li>
+        <li><span class="trait barriere"></span> Arête bloquée</li>
+        <li><span class="forme visiteur-evacue"></span> Personne qui évacue</li>
       </ul>
     </aside>
   </main>

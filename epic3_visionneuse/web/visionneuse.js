@@ -9,7 +9,14 @@ const COULEURS = {
   point: "#7B8794",
   source: "#FACC15",
   bordSource: "#A16207",
-  nonPmr: "#C2410C"
+  nonPmr: "#C2410C",
+  // Occupation, du vert au rouge : niveaux 1 et 2 verts (τ < 0,4), 3 et 4 orange
+  // (0,4 ≤ τ < 0,8), 5 rouge (τ ≥ 0,8), comme les trois couleurs de la consigne.
+  niveau1: "#1A9641",
+  niveau2: "#A6D96A",
+  niveau3: "#FDAE61",
+  niveau4: "#F46D43",
+  niveau5: "#D73027"
 };
 
 // Apparence du graphe : tous les nœuds sont des points gris, sans nom.
@@ -17,6 +24,13 @@ const STYLE = [
   {
     selector: "node",
     style: {"shape": "ellipse", "width": 14, "height": 14, "background-color": COULEURS.point}
+  },
+  {
+    // Panneau simulation.py : un fin contour, pour que les couleurs pâles (niveaux 2
+    // et 3) restent visibles sur le fond blanc. Placé avant les sas, qui gardent leur
+    // bord.
+    selector: "node.simule",
+    style: {"border-width": 1, "border-color": COULEURS.encreDouce}
   },
   {
     selector: ".station",
@@ -56,6 +70,49 @@ const STYLE = [
   {
     selector: ".non-pmr",
     style: {"line-style": "dashed", "line-color": COULEURS.nonPmr}
+  },
+  {
+    // Panneau simulation.py : la couleur d'occupation (niveau 1 à 5, palette.py).
+    // Placée après les sas et les arêtes non PMR pour les recouvrir : un sas reste
+    // reconnaissable à sa taille et à son bord, une arête non PMR à ses tirets.
+    selector: "node.niveau-1",
+    style: {"background-color": COULEURS.niveau1}
+  },
+  {
+    selector: "node.niveau-2",
+    style: {"background-color": COULEURS.niveau2}
+  },
+  {
+    selector: "node.niveau-3",
+    style: {"background-color": COULEURS.niveau3}
+  },
+  {
+    selector: "node.niveau-4",
+    style: {"background-color": COULEURS.niveau4}
+  },
+  {
+    selector: "node.niveau-5",
+    style: {"background-color": COULEURS.niveau5}
+  },
+  {
+    selector: "edge.niveau-1",
+    style: {"line-color": COULEURS.niveau1}
+  },
+  {
+    selector: "edge.niveau-2",
+    style: {"line-color": COULEURS.niveau2}
+  },
+  {
+    selector: "edge.niveau-3",
+    style: {"line-color": COULEURS.niveau3}
+  },
+  {
+    selector: "edge.niveau-4",
+    style: {"line-color": COULEURS.niveau4}
+  },
+  {
+    selector: "edge.niveau-5",
+    style: {"line-color": COULEURS.niveau5}
   },
   {
     // Élément écarté par la recherche : on le laisse visible, mais très pâle.
@@ -104,6 +161,55 @@ const STYLE = [
   {
     selector: ".arc-choisi-inverse",
     style: {"source-arrow-shape": "triangle", "source-arrow-color": COULEURS.encre}
+  },
+  {
+    // Panneau simulation.py : le nombre de personnes, écrit à côté du nœud ou de l'arête.
+    selector: ".simule",
+    style: {
+      "label": "data(simulation)",
+      "font-size": 11,
+      "color": COULEURS.encre,
+      "font-family": "system-ui, sans-serif",
+      "text-background-color": "#FFFFFF",
+      "text-background-opacity": 0.8
+    }
+  },
+  {
+    // Panneau simulation.py : un nœud plein est cerclé de noir.
+    selector: ".plein",
+    style: {"border-width": 3, "border-color": COULEURS.encre}
+  },
+  {
+    // Panneau incendie.py : la fumée réelle, un halo gris d'autant plus large et opaque
+    // qu'elle est épaisse (afficherSimulation). Elle ne passe pas par la couleur du
+    // nœud, qui dit l'occupation (PLAN.md § 4.3).
+    selector: "node.fumee",
+    style: {
+      "underlay-color": COULEURS.encreDouce,
+      "underlay-opacity": "data(opaciteFumee)",
+      "underlay-padding": "data(haloFumee)",
+      "underlay-shape": "ellipse"
+    }
+  },
+  {
+    // Statut connu « enfumé » : une bordure en tirets. Après « plein », qu'elle remplace.
+    selector: "node.enfume",
+    style: {"border-width": 3, "border-style": "dashed", "border-color": COULEURS.encre}
+  },
+  {
+    // Statut connu « bloqué » : une bordure double.
+    selector: "node.bloque",
+    style: {"border-width": 6, "border-style": "double", "border-color": COULEURS.encre}
+  },
+  {
+    // Arête bloquée : une barrière ⊥ en son milieu. Pas de tirets : ils marquent déjà
+    // les arêtes interdites aux fauteuils.
+    selector: "edge.bloque",
+    style: {
+      "mid-target-arrow-shape": "tee",
+      "mid-target-arrow-color": COULEURS.encre,
+      "arrow-scale": 1.5
+    }
   }
 ];
 
@@ -144,6 +250,12 @@ function decrireArete(titre, fichier, arete) {
     + "Accessible en fauteuil : " + ouiNon(arete.pmr);
 }
 
+// Ligne de l'infobulle pendant une simulation : le taux d'occupation, écrit avec une
+// virgule et deux chiffres après elle, et son niveau de 1 à 5 (palette.py).
+function decrireTaux(taux, niveau) {
+  return "τ = " + taux.toFixed(2).replace(".", ",") + " (niveau " + niveau + ")";
+}
+
 // Transforme une arête du réseau en arête Cytoscape. Les classes choisissent son style.
 function creerArete(arete, genre, infos) {
   let classes = genre;
@@ -156,6 +268,8 @@ function creerArete(arete, genre, infos) {
       source: arete.source,
       target: arete.cible,
       infos: infos,
+      // Rempli par la simulation : taux d'occupation, en marche, en attente.
+      infosSimulation: "",
       pmr: arete.pmr
     },
     classes: classes
@@ -170,9 +284,9 @@ function creerElements(reseau) {
     elements.push({data: {id: station.id, label: "Station " + station.id}, classes: "station"});
 
     for (const noeud of station.noeuds) {
-      // Les sas (type « sortie ») sont les nœuds sources : ils sont dessinés en jaune.
+      // Les sas sont les nœuds sources : ils sont dessinés en jaune.
       let classe = "";
-      if (noeud.type === "sortie") {
+      if (noeud.type === "sas") {
         classe = "source";
       }
       // La position d'un nœud est donnée dans le plan de sa station :
@@ -183,9 +297,12 @@ function creerElements(reseau) {
           id: noeud.id,
           parent: station.id,
           infos: decrireNoeud(noeud, station),
+          // Rempli par la simulation : taux d'occupation et niveau.
+          infosSimulation: "",
           idFichier: idDansLeFichier(noeud.id, station.id),
           type: noeud.type,
-          capteur: noeud.capteur_fumee
+          capteur: noeud.capteur_fumee,
+          capacite: noeud.capacite_max
         },
         position: {x: station.x + noeud.x, y: station.y + noeud.y},
         classes: classe
@@ -216,7 +333,12 @@ function afficherInfobulle(evenement) {
     return;
   }
   const bulle = document.getElementById("infobulle");
-  bulle.textContent = element.data("infos");
+  let texte = element.data("infos");
+  // Pendant une simulation, l'infobulle donne aussi le taux d'occupation.
+  if (element.data("infosSimulation") !== "") {
+    texte = texte + "\n" + element.data("infosSimulation");
+  }
+  bulle.textContent = texte;
   bulle.style.left = (evenement.renderedPosition.x + 16) + "px";
   bulle.style.top = (evenement.renderedPosition.y + 16) + "px";
   bulle.hidden = false;
@@ -521,11 +643,25 @@ function effacerNavigation() {
 }
 
 // ---------------------------------------------------------------------------------------
-// Panneau « chemins.py » : lance la fonction du critère choisi et dessine le chemin trouvé.
+// Panneau « chemins.py » : lance les trois critères sur le même trajet, écrit leurs
+// résultats l'un sous l'autre, et dessine le chemin du critère choisi.
 // ---------------------------------------------------------------------------------------
+
+// Les trois critères, dans l'ordre où on les écrit, avec leur nom pour la page.
+const CRITERES = ["plus_court", "moins_encombre", "pmr"];
+const NOMS_DES_CRITERES = {
+  plus_court: "plus court",
+  moins_encombre: "moins encombré",
+  pmr: "en fauteuil"
+};
+
+// Les derniers résultats reçus, pour chaque critère : {chemin, cout}.
+// null tant qu'on n'a rien lancé.
+const comparaison = {resultats: null};
 
 // Retire le chemin dessiné, et vide le texte du résultat.
 function effacerChemin() {
+  comparaison.resultats = null;
   for (const element of cy.elements()) {
     element.removeClass("chemin");
   }
@@ -548,7 +684,53 @@ function dessinerChemin(chemin) {
   }
 }
 
-// Envoie départ, arrivée, critère et situation au serveur, qui lance la fonction du critère.
+// Écrit les résultats des trois critères l'un sous l'autre, et dessine le chemin du
+// critère choisi dans la liste. Le critère dessiné est marqué en toutes lettres.
+function afficherComparaison() {
+  for (const element of cy.elements()) {
+    element.removeClass("chemin");
+  }
+  const critereChoisi = document.getElementById("chemin-critere").value;
+  let texte = "";
+
+  for (const critere of CRITERES) {
+    const resultat = comparaison.resultats[critere];
+    texte = texte + NOMS_DES_CRITERES[critere];
+    if (critere === critereChoisi) {
+      texte = texte + " (dessiné)";
+    }
+    texte = texte + " : ";
+
+    // Le moteur a renvoyé une liste vide : aucun chemin pour ce critère.
+    if (resultat.chemin.length === 0) {
+      texte = texte + "aucun chemin\n";
+      continue;
+    }
+    const noms = [];
+    for (const id of resultat.chemin) {
+      noms.push(cy.getElementById(id).data("idFichier"));
+    }
+    const cout = Math.round(resultat.cout * 100) / 100;
+    texte = texte + noms.join(" → ") + "\n    coût " + cout + "\n";
+    if (critere === critereChoisi) {
+      dessinerChemin(resultat.chemin);
+    }
+  }
+
+  texte = texte + "\nLe coût « moins encombré » compte la longueur pénalisée par l'encombrement ;"
+    + " les deux autres, la longueur seule.";
+  document.getElementById("chemin-resultat").textContent = texte;
+}
+
+// Changer de critère dans la liste dessine son chemin, sans relancer le calcul.
+function changerCritere() {
+  if (comparaison.resultats !== null) {
+    afficherComparaison();
+  }
+}
+
+// Envoie départ, arrivée et situation au serveur, une fois par critère : la page peut
+// ainsi comparer les trois chemins d'un même trajet.
 async function lancerChemin() {
   effacerChemin();
   const erreurs = [];
@@ -570,37 +752,26 @@ async function lancerChemin() {
     return;
   }
 
-  const demande = {
-    depart: depart,
-    arrivee: arrivee,
-    critere: document.getElementById("chemin-critere").value,
-    beta: Number(document.getElementById("chemin-beta").value),
-    bloques: bloques,
-    taux: taux
-  };
-  const reponse = await fetch("/api/chemin", {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify(demande)
-  });
-  const resultat = await reponse.json();
-
-  const nomDepart = cy.getElementById(depart).data("idFichier");
-  const nomArrivee = cy.getElementById(arrivee).data("idFichier");
-  if (resultat.chemin.length === 0) {
-    document.getElementById("chemin-resultat").textContent = "Aucun chemin de "
-      + nomDepart + " à " + nomArrivee + ".";
-    return;
+  const resultats = {};
+  for (const critere of CRITERES) {
+    const demande = {
+      depart: depart,
+      arrivee: arrivee,
+      critere: critere,
+      beta: Number(document.getElementById("chemin-beta").value),
+      bloques: bloques,
+      taux: taux
+    };
+    const reponse = await fetch("/api/chemin", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(demande)
+    });
+    resultats[critere] = await reponse.json();
   }
 
-  dessinerChemin(resultat.chemin);
-  const noms = [];
-  for (const id of resultat.chemin) {
-    noms.push(cy.getElementById(id).data("idFichier"));
-  }
-  const cout = Math.round(resultat.cout * 100) / 100;
-  document.getElementById("chemin-resultat").textContent = noms.join(" → ")
-    + "\nCoût total : " + cout;
+  comparaison.resultats = resultats;
+  afficherComparaison();
 }
 
 // ---------------------------------------------------------------------------------------
@@ -688,6 +859,475 @@ function effacerEvacuation() {
   document.getElementById("evac-resultat").textContent = "";
 }
 
+// ---------------------------------------------------------------------------------------
+// Panneau « simulation.py » : crée une simulation sur le serveur, puis joue des pas et
+// écrit sur le plan combien de personnes se trouvent dans chaque nœud et sur chaque arête.
+// ---------------------------------------------------------------------------------------
+
+// « creee » : vrai quand le serveur a une simulation à jouer.
+// « minuteur » : le numéro du minuteur de la lecture automatique, ou null quand elle
+// est arrêtée.
+// « agents » : les agents du dernier pas reçu, gardés pour replacer les points quand on
+// déplace un nœud ou une station à la souris.
+// « points » : un point par agent, à dessiner sur le calque (position sur le plan, et
+// vrai s'il est en fauteuil).
+// « pasEnRoute » : la demande d'un pas envoyée au serveur, tant qu'elle n'a pas reçu
+// sa réponse ; null sinon.
+// « numero » : augmente à chaque création ou effacement ; une réponse arrivée après
+// un changement de numéro vient de l'ancienne simulation, on ne l'affiche pas.
+const lecture = {
+  creee: false, minuteur: null, agents: [], points: [], pasEnRoute: null, numero: 0
+};
+
+// Écart entre deux agents qui font la queue, en unités du plan.
+const ECART_DANS_LA_QUEUE = 6;
+
+// Donne à un agent son rang à un endroit (0 pour le premier, 1 pour le deuxième…),
+// pour que les agents au même endroit ne se cachent pas les uns les autres.
+function prendreRang(rangs, endroit) {
+  if (!(endroit in rangs)) {
+    rangs[endroit] = 0;
+  }
+  const rang = rangs[endroit];
+  rangs[endroit] = rang + 1;
+  return rang;
+}
+
+// Calcule, pour chaque agent reçu du serveur, sa position sur le plan.
+function placerAgents(agents) {
+  lecture.agents = agents;
+  const rangs = {};
+  const points = [];
+
+  for (const agent of agents) {
+    let x = 0;
+    let y = 0;
+
+    if (agent.etat === "noeud") {
+      // Dans un nœud : les agents s'enroulent en spirale autour du point du nœud.
+      // L'angle de 2,4 radians (l'angle d'or) écarte bien chaque agent du précédent.
+      const centre = cy.getElementById(agent.noeud).position();
+      const rang = prendreRang(rangs, agent.noeud);
+      const angle = rang * 2.4;
+      const rayon = 10 + 5 * Math.sqrt(rang);
+      x = centre.x + rayon * Math.cos(angle);
+      y = centre.y + rayon * Math.sin(angle);
+    } else if (agent.etat === "arete") {
+      // Sur une arête : entre ses deux bouts, selon la part déjà parcourue.
+      const depart = cy.getElementById(agent.noeud).position();
+      const arrivee = cy.getElementById(agent.suivant).position();
+      x = depart.x + (arrivee.x - depart.x) * agent.avance;
+      y = depart.y + (arrivee.y - depart.y) * agent.avance;
+    } else if (agent.noeud === "") {
+      // En attente devant son premier sas : une queue de 10 agents par ligne, sous le sas.
+      const sas = cy.getElementById(agent.suivant).position();
+      const rang = prendreRang(rangs, "devant " + agent.suivant);
+      x = sas.x - 27 + (rang % 10) * ECART_DANS_LA_QUEUE;
+      y = sas.y + 20 + Math.floor(rang / 10) * ECART_DANS_LA_QUEUE;
+    } else {
+      // En attente au bout d'une arête : la queue remonte l'arête depuis le nœud suivant.
+      const depart = cy.getElementById(agent.noeud).position();
+      const arrivee = cy.getElementById(agent.suivant).position();
+      const rang = prendreRang(rangs, agent.noeud + " vers " + agent.suivant);
+      const longueur = Math.hypot(arrivee.x - depart.x, arrivee.y - depart.y);
+      let part = 1 - (12 + rang * ECART_DANS_LA_QUEUE) / longueur;
+      // Queue plus longue que l'arête : les derniers s'entassent au départ.
+      if (part < 0) {
+        part = 0;
+      }
+      x = depart.x + (arrivee.x - depart.x) * part;
+      y = depart.y + (arrivee.y - depart.y) * part;
+    }
+
+    points.push({x: x, y: y, pmr: agent.pmr, evacue: agent.evacue});
+  }
+
+  lecture.points = points;
+}
+
+// Un nœud a bougé (déplacé à la souris, seul ou avec sa station) : les points des
+// agents sont recalculés à partir des nouvelles positions, puis redessinés.
+function suivreLesNoeuds() {
+  placerAgents(lecture.agents);
+  dessinerAgents();
+}
+
+// Dessine les agents sur le calque. Les positions sont celles du plan : on les convertit
+// en pixels de l'écran avec le zoom et le déplacement actuels de la vue.
+function dessinerAgents() {
+  const calque = document.getElementById("agents");
+  const graphe = document.getElementById("graphe");
+  // Le calque prend la taille du graphe (elle change quand on redimensionne la fenêtre).
+  calque.width = graphe.clientWidth;
+  calque.height = graphe.clientHeight;
+
+  const pinceau = calque.getContext("2d");
+  pinceau.clearRect(0, 0, calque.width, calque.height);
+
+  const zoom = cy.zoom();
+  const decalage = cy.pan();
+  for (const point of lecture.points) {
+    const x = point.x * zoom + decalage.x;
+    const y = point.y * zoom + decalage.y;
+    if (point.evacue) {
+      // Pendant l'évacuation : un triangle, orange pour un fauteuil.
+      pinceau.fillStyle = point.pmr ? COULEURS.nonPmr : COULEURS.encre;
+      pinceau.beginPath();
+      pinceau.moveTo(x, y - 4);
+      pinceau.lineTo(x + 3.5, y + 3);
+      pinceau.lineTo(x - 3.5, y + 3);
+      pinceau.fill();
+    } else if (point.pmr) {
+      // En fauteuil : un carré orange, pour ne pas reposer sur la seule couleur.
+      pinceau.fillStyle = COULEURS.nonPmr;
+      pinceau.fillRect(x - 3, y - 3, 6, 6);
+    } else {
+      pinceau.fillStyle = COULEURS.encre;
+      pinceau.beginPath();
+      pinceau.arc(x, y, 2.5, 0, 2 * Math.PI);
+      pinceau.fill();
+    }
+  }
+}
+
+// Retire la couleur d'occupation d'un nœud ou d'une arête.
+function enleverNiveau(element) {
+  for (let niveau = 1; niveau <= 5; niveau++) {
+    element.removeClass("niveau-" + niveau);
+  }
+}
+
+// Colore un nœud ou une arête selon son niveau d'occupation, de 1 à 5.
+function colorerSelonNiveau(element, niveau) {
+  enleverNiveau(element);
+  element.addClass("niveau-" + niveau);
+}
+
+// Écrit l'état reçu du serveur sur le plan et sous les boutons.
+function afficherSimulation(resultat) {
+  for (const noeud of cy.nodes()) {
+    if (noeud.hasClass("station")) {
+      continue;
+    }
+    const etatNoeud = resultat.noeuds[noeud.id()];
+    const presents = etatNoeud.presents;
+    const capacite = noeud.data("capacite");
+    let texte = presents + "/" + capacite;
+    if (resultat.incendie !== null && resultat.incendie.en_feu === noeud.id()) {
+      texte = "🔥 " + texte;
+    }
+    noeud.data("simulation", texte);
+    noeud.data("infosSimulation", decrireTaux(etatNoeud.taux, etatNoeud.niveau)
+      + "\nFumée : " + Math.round(etatNoeud.fumee) + " / 100"
+      + "\nStatut connu : " + etatNoeud.statut);
+    afficherFumee(noeud, etatNoeud.fumee, etatNoeud.statut);
+    noeud.addClass("simule");
+    colorerSelonNiveau(noeud, etatNoeud.niveau);
+    // Un nœud plein est aussi cerclé de noir : la couleur seule ne suffit pas.
+    if (presents >= capacite) {
+      noeud.addClass("plein");
+    } else {
+      noeud.removeClass("plein");
+    }
+  }
+
+  for (const arete of cy.edges()) {
+    const etatArete = resultat.aretes[arete.id()];
+    let infos = decrireTaux(etatArete.taux, etatArete.niveau);
+    // Le serveur met au niveau 5 une arête où des personnes attendent, même si τ est
+    // faible : on dit pourquoi, sinon « τ = 0,00 (niveau 5) » paraît faux.
+    if (etatArete.en_attente > 0) {
+      infos = infos + ", rouge car une file attend au bout";
+    }
+    arete.data("infosSimulation", infos
+      + "\nEn marche : " + etatArete.en_marche
+      + "\nEn attente au bout : " + etatArete.en_attente
+      + "\nStatut connu : " + etatArete.statut);
+    if (etatArete.statut === "bloqué") {
+      arete.addClass("bloque");
+    } else {
+      arete.removeClass("bloque");
+    }
+    colorerSelonNiveau(arete, etatArete.niveau);
+    // La file d'attente est écrite à part : une arête bouchée en aval ne voit plus
+    // entrer personne, et son taux paraît faible.
+    let texte = String(etatArete.en_marche);
+    if (etatArete.en_attente > 0) {
+      texte = texte + " + " + etatArete.en_attente + " en attente";
+    }
+    // Une arête vide n'affiche rien, pour ne pas surcharger le plan.
+    const vide = etatArete.en_marche === 0 && etatArete.en_attente === 0;
+    if (vide) {
+      arete.removeClass("simule");
+    } else {
+      arete.data("simulation", texte);
+      arete.addClass("simule");
+    }
+  }
+
+  placerAgents(resultat.agents);
+  dessinerAgents();
+
+  const compteurs = resultat.compteurs;
+  document.getElementById("sim-resultat").textContent = "Pas " + resultat.pas
+    + " (" + resultat.pas + " s)\n"
+    + compteurs.crees + " arrivés depuis le début, " + compteurs.repartis + " repartis\n"
+    + compteurs.noeud + " dans un nœud, dont " + compteurs.en_visite + " en visite\n"
+    + compteurs.arete + " en marche sur une arête\n"
+    + compteurs.attente + " en attente d'une place";
+  afficherIncendie(resultat.incendie);
+}
+
+// Envoie les réglages au serveur, qui crée la simulation. Les visiteurs arrivent
+// ensuite à chaque pas.
+async function creerSimulation() {
+  // Les réponses des pas de l'ancienne simulation ne doivent plus s'afficher.
+  lecture.numero = lecture.numero + 1;
+  // Un pas est encore en route : on attend que le serveur l'ait joué. Sinon, il
+  // risquerait de tomber sur la nouvelle simulation.
+  if (lecture.pasEnRoute !== null) {
+    await lecture.pasEnRoute;
+  }
+
+  const demande = {
+    arrivees_par_minute: Number(document.getElementById("sim-arrivees").value),
+    part_pmr: Number(document.getElementById("sim-pmr").value)
+  };
+  const reponse = await fetch("/api/simulation/creer", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(demande)
+  });
+  lecture.creee = true;
+  // Une nouvelle simulation n'a pas de feu : on peut en allumer un.
+  incendie.choixDuNoeud = false;
+  document.getElementById("inc-allumer").disabled = false;
+  afficherSimulation(await reponse.json());
+}
+
+// Bouton « Recommencer » : arrête la lecture et repart d'une simulation vide, avec les
+// réglages du moment.
+async function recommencer() {
+  arreterLecture();
+  await creerSimulation();
+}
+
+// Curseur d'affluence, pendant qu'on le déplace : écrit sa valeur à côté de lui.
+function afficherAffluence() {
+  const arrivees = document.getElementById("sim-arrivees").value;
+  document.getElementById("sim-arrivees-valeur").textContent = arrivees + " par minute";
+}
+
+// Curseur d'affluence, une fois lâché : si une simulation tourne, envoie la valeur au
+// serveur. Les arrivées changent dès le pas suivant. On attend que le curseur soit
+// lâché pour n'envoyer qu'une demande, et non une à chaque cran parcouru.
+async function changerAffluence() {
+  const arrivees = Number(document.getElementById("sim-arrivees").value);
+  // Pas encore de simulation : la valeur servira à sa création.
+  if (!lecture.creee) {
+    return;
+  }
+  await fetch("/api/simulation/affluence", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({arrivees_par_minute: arrivees})
+  });
+}
+
+// Nombre de pas joués par seconde pendant la lecture, lu dans la liste « Vitesse ».
+function pasParSeconde() {
+  return Number(document.getElementById("sim-vitesse").value);
+}
+
+// Liste « Vitesse » : pendant la lecture, on relance le minuteur au nouveau rythme.
+function changerVitesse() {
+  if (lecture.minuteur !== null) {
+    clearInterval(lecture.minuteur);
+    lecture.minuteur = setInterval(jouerUnPas, 1000 / pasParSeconde());
+  }
+}
+
+// Joue un pas sur le serveur et affiche le nouvel état.
+async function jouerUnPas() {
+  // Le pas précédent (ou la création) n'a pas encore répondu : on attend. Sinon deux
+  // réponses pourraient se croiser, et la plus ancienne s'afficherait en dernier.
+  if (lecture.pasEnRoute !== null) {
+    return;
+  }
+  // Pas encore de simulation : « Lecture » ou « 1 pas » la crée d'abord. Elle est
+  // rangée dans pasEnRoute, pour qu'un second clic ne la crée pas une deuxième fois.
+  if (!lecture.creee) {
+    lecture.pasEnRoute = creerSimulation();
+    await lecture.pasEnRoute;
+    lecture.pasEnRoute = null;
+  }
+  const numero = lecture.numero;
+  lecture.pasEnRoute = fetch("/api/simulation/pas", {method: "POST"});
+  const reponse = await lecture.pasEnRoute;
+  const resultat = await reponse.json();
+  lecture.pasEnRoute = null;
+  // La simulation a été recréée ou effacée pendant ce pas : la réponse est périmée.
+  if (numero !== lecture.numero) {
+    return;
+  }
+  afficherSimulation(resultat);
+}
+
+// Bouton « Lecture » : lance ou arrête la lecture automatique.
+function basculerLecture() {
+  if (lecture.minuteur === null) {
+    lecture.minuteur = setInterval(jouerUnPas, 1000 / pasParSeconde());
+    document.getElementById("sim-lecture").textContent = "❚❚ Pause";
+    // Le premier pas part tout de suite, sans attendre le minuteur.
+    jouerUnPas();
+  } else {
+    arreterLecture();
+  }
+}
+
+function arreterLecture() {
+  if (lecture.minuteur !== null) {
+    clearInterval(lecture.minuteur);
+    lecture.minuteur = null;
+  }
+  document.getElementById("sim-lecture").textContent = "▶ Lecture";
+}
+
+// Efface la simulation du plan, quand on recharge les fichiers du réseau.
+function effacerSimulation() {
+  arreterLecture();
+  // La réponse d'un pas encore en route ne doit pas redessiner la simulation effacée.
+  lecture.numero = lecture.numero + 1;
+  lecture.creee = false;
+  for (const element of cy.elements()) {
+    element.removeClass("simule");
+    element.removeClass("plein");
+    element.removeClass("fumee");
+    element.removeClass("enfume");
+    element.removeClass("bloque");
+    enleverNiveau(element);
+    element.data("infosSimulation", "");
+  }
+  lecture.agents = [];
+  lecture.points = [];
+  dessinerAgents();
+  document.getElementById("sim-resultat").textContent = "";
+  document.getElementById("inc-resultat").textContent = "";
+  incendie.choixDuNoeud = false;
+  document.getElementById("inc-allumer").disabled = false;
+}
+
+// ---------------------------------------------------------------------------------------
+// Panneau « incendie.py » : allume un feu au clic dans la simulation en cours, puis montre
+// la fumée, les statuts détectés et les indicateurs de l'évacuation.
+// ---------------------------------------------------------------------------------------
+
+// « choixDuNoeud » : vrai entre le clic sur « Allumer un feu » et le clic sur un nœud.
+const incendie = {choixDuNoeud: false};
+
+// Montre la fumée réelle (halo) et le statut connu (bordure) d'un nœud, sans couleur.
+// Le halo grandit et fonce avec la fumée : 0 à 12 unités du plan, opacité 0 à 0,5.
+function afficherFumee(noeud, fumee, statut) {
+  if (fumee > 0) {
+    noeud.data("haloFumee", 12 * fumee / 100);
+    noeud.data("opaciteFumee", 0.5 * fumee / 100);
+    noeud.addClass("fumee");
+  } else {
+    noeud.removeClass("fumee");
+  }
+  if (statut === "enfumé") {
+    noeud.addClass("enfume");
+  } else {
+    noeud.removeClass("enfume");
+  }
+  if (statut === "bloqué") {
+    noeud.addClass("bloque");
+  } else {
+    noeud.removeClass("bloque");
+  }
+}
+
+// Écrit les indicateurs de l'évacuation sous le bouton (etat_de_l_incendie, serveur).
+function afficherIncendie(etatIncendie) {
+  const resultat = document.getElementById("inc-resultat");
+  if (etatIncendie === null) {
+    return;
+  }
+  let texte = "Feu en " + etatIncendie.en_feu + "\n";
+  if (!etatIncendie.alarme) {
+    resultat.textContent = texte + "Alarme : pas encore (aucun capteur n'a détecté la fumée)";
+    return;
+  }
+  const sas = [];
+  for (const identifiant in etatIncendie.charge) {
+    sas.push(identifiant + " : " + etatIncendie.charge[identifiant]);
+  }
+  texte = texte + "Alarme donnée : " + etatIncendie.presents + " présents dans la station\n"
+    + etatIncendie.sauves + " sauvés, " + etatIncendie.pieges + " piégés, "
+    + etatIncendie.a_bord + " encore à bord\n"
+    + "Sauvés par sas : " + (sas.length > 0 ? sas.join(", ") : "aucun pour l'instant");
+  if (etatIncendie.duree !== null) {
+    texte = texte + "\nÉvacuation terminée en " + etatIncendie.duree + " s";
+  }
+  resultat.textContent = texte;
+}
+
+// Pré-remplit α, θ₁, θ₂ et δ avec les valeurs de incendie.json.
+async function chargerReglagesDuFeu() {
+  const reponse = await fetch("/api/incendie/reglages");
+  const reglages = await reponse.json();
+  document.getElementById("inc-alpha").value = reglages.alpha;
+  document.getElementById("inc-theta1").value = reglages.theta1;
+  document.getElementById("inc-theta2").value = reglages.theta2;
+  document.getElementById("inc-delta").value = reglages.delta;
+}
+
+// Bouton « Allumer un feu » : le prochain clic sur un nœud y mettra le feu.
+function choisirLeFeu() {
+  incendie.choixDuNoeud = true;
+  document.getElementById("inc-resultat").textContent = "Cliquez sur le nœud à enflammer.";
+}
+
+// Clic sur un nœud après « Allumer un feu » : envoie le nœud et les réglages au serveur.
+// Sans simulation en cours, elle est d'abord créée.
+async function allumerAuClic(evenement) {
+  const noeud = evenement.target;
+  if (!incendie.choixDuNoeud || noeud.hasClass("station")) {
+    return;
+  }
+  incendie.choixDuNoeud = false;
+  // Comme pour un pas (jouerUnPas) : on attend la réponse en cours, et la demande est
+  // rangée dans pasEnRoute pour qu'aucun pas ne parte avant que le feu soit allumé.
+  if (lecture.pasEnRoute !== null) {
+    await lecture.pasEnRoute;
+  }
+  if (!lecture.creee) {
+    await creerSimulation();
+  }
+  const numero = lecture.numero;
+  const demande = {
+    noeud: noeud.id(),
+    alpha: Number(document.getElementById("inc-alpha").value),
+    theta1: Number(document.getElementById("inc-theta1").value),
+    theta2: Number(document.getElementById("inc-theta2").value),
+    delta: Number(document.getElementById("inc-delta").value)
+  };
+  lecture.pasEnRoute = fetch("/api/incendie/allumer", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(demande)
+  });
+  const reponse = await lecture.pasEnRoute;
+  const resultat = await reponse.json();
+  lecture.pasEnRoute = null;
+  if (numero !== lecture.numero) {
+    return;
+  }
+  // Un seul feu par simulation : « Recommencer » rend le bouton.
+  document.getElementById("inc-allumer").disabled = true;
+  afficherSimulation(resultat);
+}
+
 // Remplace tout le dessin par le réseau reçu, puis cadre la vue.
 function dessiner(cy, reseau) {
   cy.elements().remove();
@@ -700,6 +1340,7 @@ function dessiner(cy, reseau) {
   effacerNavigation();
   effacerChemin();
   effacerEvacuation();
+  effacerSimulation();
 }
 
 const cy = cytoscape({
@@ -710,13 +1351,10 @@ const cy = cytoscape({
   maxZoom: 4
 });
 
+// Demande le réseau au serveur, qui relit les fichiers JSON à chaque fois : sert à
+// l'ouverture de la page et au bouton « Recharger les fichiers ».
 async function chargerReseau() {
   const reponse = await fetch("/api/reseau");
-  dessiner(cy, await reponse.json());
-}
-
-async function rechargerReseau() {
-  const reponse = await fetch("/api/recharger", {method: "POST"});
   dessiner(cy, await reponse.json());
 }
 
@@ -726,7 +1364,7 @@ cy.on("mouseout", "node, edge", cacherInfobulle);
 // Cytoscape ne prévient pas quand la souris quitte le graphe directement depuis un élément.
 document.getElementById("graphe").addEventListener("mouseleave", cacherInfobulle);
 
-document.getElementById("recharger").addEventListener("click", rechargerReseau);
+document.getElementById("recharger").addEventListener("click", chargerReseau);
 
 // La recherche s'applique dès qu'on tape ou qu'on change un critère.
 document.getElementById("filtre-id").addEventListener("input", appliquerFiltres);
@@ -741,10 +1379,30 @@ cy.on("tap", "node", montrerVoisins);
 // Panneau chemins.py.
 document.getElementById("chemin-lancer").addEventListener("click", lancerChemin);
 document.getElementById("chemin-effacer").addEventListener("click", effacerChemin);
+document.getElementById("chemin-critere").addEventListener("change", changerCritere);
 // Panneau chemins.py : évacuation.
 document.getElementById("evac-lancer").addEventListener("click", lancerEvacuation);
 document.getElementById("evac-effacer").addEventListener("click", effacerEvacuation);
 cy.on("tap", "node", montrerEvacuation);
+// Panneau simulation.py.
+document.getElementById("sim-lecture").addEventListener("click", basculerLecture);
+document.getElementById("sim-pas").addEventListener("click", jouerUnPas);
+document.getElementById("sim-recommencer").addEventListener("click", recommencer);
+document.getElementById("sim-arrivees").addEventListener("input", afficherAffluence);
+document.getElementById("sim-arrivees").addEventListener("change", changerAffluence);
+document.getElementById("sim-vitesse").addEventListener("change", changerVitesse);
+// Panneau incendie.py.
+document.getElementById("inc-allumer").addEventListener("click", choisirLeFeu);
+cy.on("tap", "node", allumerAuClic);
+chargerReglagesDuFeu();
+// Après F5, le navigateur peut remettre le curseur à sa dernière position : le texte
+// à côté de lui doit dire la même valeur.
+afficherAffluence();
+// Le calque des agents suit le graphe : on le redessine à chaque zoom ou déplacement.
+cy.on("viewport", dessinerAgents);
+window.addEventListener("resize", dessinerAgents);
+// Il suit aussi les nœuds déplacés à la souris : déplacer une station déplace ses nœuds.
+cy.on("position", "node", suivreLesNoeuds);
 
 // Entrée dans le champ de recherche ne doit pas recharger la page.
 document.getElementById("filtres").addEventListener("submit", empecherEnvoi);
