@@ -1076,6 +1076,7 @@ function afficherSimulation(resultat) {
     + compteurs.arete + " en marche sur une arête\n"
     + compteurs.attente + " en attente d'une place";
   afficherIncendie(resultat.incendie);
+  afficherIndicateurs(resultat);
 }
 
 // Envoie les réglages au serveur, qui crée la simulation. Les visiteurs arrivent
@@ -1213,6 +1214,7 @@ function effacerSimulation() {
   dessinerAgents();
   document.getElementById("sim-resultat").textContent = "";
   document.getElementById("inc-resultat").textContent = "";
+  effacerIndicateurs();
   incendie.choixDuNoeud = false;
   document.getElementById("inc-allumer").disabled = false;
 }
@@ -1270,6 +1272,92 @@ function afficherIncendie(etatIncendie) {
     texte = texte + "\nÉvacuation terminée en " + etatIncendie.duree + " s";
   }
   resultat.textContent = texte;
+}
+
+// ---------------------------------------------------------------------------------------
+// Rangée d'indicateurs et courbe (story 7.1) : ce que le serveur renvoie à chaque pas,
+// mis en avant au-dessus du plan.
+// ---------------------------------------------------------------------------------------
+
+// Écrit les quatre indicateurs. Sans feu, ou avant l'alarme, les trois qui dépendent de
+// l'évacuation restent à « — » : ils n'ont pas encore de sens.
+function afficherIndicateurs(resultat) {
+  const etatIncendie = resultat.incendie;
+  document.getElementById("ind-visiteurs").textContent = resultat.compteurs.crees;
+
+  let sauves = "—";
+  let pieges = "—";
+  let duree = "—";
+  let courbe = [];
+  if (etatIncendie !== null && etatIncendie.alarme) {
+    sauves = etatIncendie.sauves;
+    pieges = etatIncendie.pieges;
+    // Tant que des personnes sont à bord, la durée n'est pas connue.
+    duree = etatIncendie.duree !== null ? etatIncendie.duree + " s" : "en cours";
+    courbe = etatIncendie.courbe;
+  }
+  document.getElementById("ind-sauves").textContent = sauves;
+  document.getElementById("ind-pieges").textContent = pieges;
+  document.getElementById("ind-duree").textContent = duree;
+  dessinerCourbe(courbe);
+}
+
+// Remet les indicateurs à zéro, quand la simulation est effacée.
+function effacerIndicateurs() {
+  document.getElementById("ind-visiteurs").textContent = "0";
+  document.getElementById("ind-sauves").textContent = "—";
+  document.getElementById("ind-pieges").textContent = "—";
+  document.getElementById("ind-duree").textContent = "—";
+  dessinerCourbe([]);
+}
+
+// Dessine la courbe des personnes encore à bord : une valeur par pas depuis l'alarme,
+// soit une valeur par seconde. L'axe vertical va de 0 au nombre de présents à l'alarme.
+function dessinerCourbe(courbe) {
+  const dessin = document.getElementById("ind-courbe");
+  const texte = document.getElementById("ind-courbe-texte");
+  if (courbe.length === 0) {
+    dessin.innerHTML = "";
+    texte.textContent = "Pas d'évacuation en cours.";
+    return;
+  }
+  // Le moteur continue d'ajouter des zéros après la fin de l'évacuation : la courbe
+  // s'arrête à son premier zéro, qui est aussi la durée d'évacuation (PLAN.md § 5.4).
+  const premierZero = courbe.indexOf(0);
+  if (premierZero !== -1) {
+    courbe = courbe.slice(0, premierZero + 1);
+  }
+
+  // Zone de tracé dans le cadre 300 × 70 : de la place à gauche pour les nombres.
+  const gauche = 28;
+  const droite = 292;
+  const haut = 8;
+  const bas = 58;
+  const maximum = Math.max(...courbe, 1);
+
+  const points = [];
+  for (let i = 0; i < courbe.length; i++) {
+    // Un seul point : on le met à gauche, il n'y a pas encore de ligne à tracer.
+    const part = courbe.length > 1 ? i / (courbe.length - 1) : 0;
+    const x = gauche + part * (droite - gauche);
+    const y = bas - (courbe[i] / maximum) * (bas - haut);
+    points.push(x.toFixed(1) + "," + y.toFixed(1));
+  }
+
+  dessin.innerHTML =
+    '<line class="axe" x1="' + gauche + '" y1="' + bas + '" x2="' + droite + '" y2="' + bas + '"/>'
+    + '<line class="axe" x1="' + gauche + '" y1="' + haut + '" x2="' + gauche + '" y2="' + bas + '"/>'
+    + '<polyline class="trace" points="' + points.join(" ") + '"/>'
+    + '<text x="' + (gauche - 4) + '" y="' + (haut + 3) + '" text-anchor="end">' + maximum + '</text>'
+    + '<text x="' + (gauche - 4) + '" y="' + (bas + 3) + '" text-anchor="end">0</text>'
+    + '<text x="' + gauche + '" y="' + (bas + 12) + '">0 s</text>'
+    + '<text x="' + droite + '" y="' + (bas + 12) + '" text-anchor="end">'
+    + courbe.length + ' s</text>';
+
+  const aBord = courbe[courbe.length - 1];
+  texte.textContent = aBord === 0
+    ? "Évacuation terminée : plus personne à bord."
+    : aBord + " personne(s) encore à bord après " + courbe.length + " s.";
 }
 
 // Pré-remplit α, θ₁, θ₂ et δ avec les valeurs de incendie.json.

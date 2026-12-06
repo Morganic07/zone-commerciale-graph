@@ -42,6 +42,33 @@
     <p id="message-filtre" role="status"></p>
   </form>
 
+  <section class="indicateurs" aria-label="Indicateurs de la simulation">
+    <div class="cartes">
+      <div class="carte">
+        <span class="valeur" id="ind-visiteurs">0</span>
+        <span class="nom">visiteurs arrivés</span>
+      </div>
+      <div class="carte">
+        <span class="valeur" id="ind-sauves">—</span>
+        <span class="nom">sauvés</span>
+      </div>
+      <div class="carte">
+        <span class="valeur" id="ind-pieges">—</span>
+        <span class="nom">piégés</span>
+      </div>
+      <div class="carte">
+        <span class="valeur" id="ind-duree">—</span>
+        <span class="nom">durée d'évacuation</span>
+      </div>
+    </div>
+    <figure class="courbe">
+      <figcaption>Personnes encore à bord</figcaption>
+      <svg id="ind-courbe" viewBox="0 0 300 70" role="img"
+           aria-label="Courbe des personnes encore à bord depuis l'alarme"></svg>
+      <p id="ind-courbe-texte">Pas d'évacuation en cours.</p>
+    </figure>
+  </section>
+
   <main>
     <div id="graphe"></div>
     <canvas id="agents"></canvas>
