@@ -55,8 +55,6 @@ Rien ne doit s'afficher en rouge dans la console du navigateur (touche F12).
 ## Lancer les tests
 
 ```
-pip install -e ".[test]"
-pytest
 ruff check .
 ```
 
