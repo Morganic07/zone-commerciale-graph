@@ -250,7 +250,9 @@ def etat_de_l_incendie():
     - « en_feu » : le nœud en feu ; « alarme » : vrai une fois l'alarme donnée ;
     - « presents » (à l'alarme), « sauves », « pieges », « a_bord » (encore à évacuer) ;
     - « charge » : sas → personnes sauvées par ce sas ;
-    - « duree » : la durée de l'évacuation en secondes, None tant qu'elle n'est pas finie.
+    - « duree » : la durée de l'évacuation en secondes, None tant qu'elle n'est pas finie ;
+    - « courbe » : le nombre de personnes encore à bord à chaque pas depuis l'alarme
+      (vide avant l'alarme).
     """
     evacuation = etat["evacuation"]
     if evacuation is None:
@@ -268,6 +270,7 @@ def etat_de_l_incendie():
     donnee_incendie["a_bord"] = evacuation.presents - evacuation.sauves - evacuation.pieges
     donnee_incendie["charge"] = evacuation.charge
     donnee_incendie["duree"] = duree
+    donnee_incendie["courbe"] = list(evacuation.courbe)
     return donnee_incendie
 
 

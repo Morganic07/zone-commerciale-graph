@@ -1,4 +1,5 @@
 # PLAN — Modélisation et simulation d'un réseau de stations spatiales
+BRANCHE DE CHEIMA
 
 Projet de théorie des graphes, 4e année. Sujet : `consignes.pdf`. Travail de groupe, rendu dans 2 à 4 semaines : rapport PDF et soutenance avec démonstration.
 
