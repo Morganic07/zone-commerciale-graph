@@ -3,10 +3,11 @@
 
 // Mêmes couleurs que dans style.css.
 const COULEURS = {
-  encre: "#1F2933",
-  encreDouce: "#52606D",
-  trait: "#9AA5B1",
-  point: "#7B8794",
+  encre: "#E8EAF6",
+  encreDouce: "#A9AEC9",
+  trait: "#7C83B5",
+  point: "#B4B9DB",
+  arete: "#22D3EE",
   source: "#FACC15",
   bordSource: "#A16207",
   nonPmr: "#C2410C",
@@ -36,7 +37,7 @@ const STYLE = [
     selector: ".station",
     style: {
       "label": "data(label)",
-      "background-color": "#FFFFFF",
+      "background-color": "#232747",
       "border-width": 1,
       "border-color": COULEURS.trait,
       "padding": 30,
@@ -61,7 +62,7 @@ const STYLE = [
   },
   {
     selector: "edge",
-    style: {"width": 2, "line-color": COULEURS.trait, "curve-style": "straight"}
+    style: {"width": 2, "line-color": COULEURS.arete, "curve-style": "straight"}
   },
   {
     selector: ".tunnel",
@@ -170,7 +171,7 @@ const STYLE = [
       "font-size": 11,
       "color": COULEURS.encre,
       "font-family": "system-ui, sans-serif",
-      "text-background-color": "#FFFFFF",
+      "text-background-color": "#191C32",
       "text-background-opacity": 0.8
     }
   },
