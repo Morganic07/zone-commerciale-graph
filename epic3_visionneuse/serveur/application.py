@@ -49,7 +49,13 @@ def reseau_en_dictionnaire(reseau):
     station_des_tunnels = Station(noeuds=[], aretes=reseau.connexions)
     liste_tunnels = station_en_dictionnaire(station_des_tunnels)["aretes"]
 
-    return {"stations": liste_stations, "connexions": liste_tunnels}
+    # Champ en plus, facultatif pour la page : les valeurs physiques, d'où elle tire la
+    # taille des pièces (surface par personne) et la largeur des couloirs (débit par mètre).
+    return {
+        "stations": liste_stations,
+        "connexions": liste_tunnels,
+        "parametres": charger_parametres(),
+    }
 
 
 # Ce que le serveur garde en mémoire : le chemin du fichier du réseau, la simulation
@@ -285,7 +291,10 @@ def etat_de_la_simulation(simulation):
     - « compteurs » : le nombre d'agents dans chaque état, dont ceux en visite dans un
       module, et le nombre de visiteurs arrivés (« crees ») et repartis depuis le début ;
     - « agents » : pour chaque agent, de quoi le dessiner (voir agent_en_dictionnaire) ;
-    - « incendie » : les indicateurs de l'évacuation (voir etat_de_l_incendie).
+    - « incendie » : les indicateurs de l'évacuation (voir etat_de_l_incendie) ;
+    - « stations » : pour chaque station, ses présents, sa capacité (la somme de celles de
+      ses nœuds), son taux d'occupation et le niveau de ce taux, pour la pastille dessinée
+      sur sa coque.
     """
     noeuds = {}
     for identifiant in simulation.noeuds:
@@ -354,7 +363,27 @@ def etat_de_la_simulation(simulation):
         "compteurs": compteurs,
         "agents": liste_agents,
         "incendie": etat_de_l_incendie(),
+        "stations": occupation_des_stations(simulation),
     }
+
+
+def occupation_des_stations(simulation):
+    """L'occupation globale de chaque station : ses présents et sa capacité, sommés sur
+    ses nœuds, puis leur taux et le niveau de ce taux. La station d'un nœud est le début
+    de son identifiant, avant les deux-points (« A:A5 » est dans la station A)."""
+    stations = {}
+    for identifiant in simulation.noeuds:
+        noeud = simulation.noeuds[identifiant]
+        station = identifiant.split(":")[0]
+        if station not in stations:
+            stations[station] = {"presents": 0, "capacite": 0}
+        stations[station]["presents"] = stations[station]["presents"] + noeud.occupation
+        stations[station]["capacite"] = stations[station]["capacite"] + noeud.capacite_max
+    for station in stations:
+        taux = stations[station]["presents"] / stations[station]["capacite"]
+        stations[station]["taux"] = taux
+        stations[station]["niveau"] = niveau(taux)
+    return stations
 
 
 def agent_en_dictionnaire(simulation, agent):
@@ -365,7 +394,11 @@ def agent_en_dictionnaire(simulation, agent):
       encore entré nulle part) ;
     - « suivant » : le nœud suivant de son chemin ("" s'il est arrivé) ;
     - « avance » : la part de l'arête déjà parcourue, entre 0 et 1 (0 hors d'une arête) ;
-    - « evacue » : vrai s'il évacue la station en feu.
+    - « evacue » : vrai s'il évacue la station en feu ;
+    - « numero » : un nombre qui ne change pas d'un pas à l'autre tant que l'agent est
+      dans la simulation. La page s'en sert pour le faire glisser de sa position du pas
+      précédent à la nouvelle. C'est id(agent), l'adresse de l'objet en mémoire : elle
+      reste la même tant que l'objet existe, sans rien ajouter au moteur.
     """
     suivant = ""
     if len(agent.chemin) > 0:
@@ -384,6 +417,7 @@ def agent_en_dictionnaire(simulation, agent):
     donnee_agent["suivant"] = suivant
     donnee_agent["avance"] = avance
     donnee_agent["evacue"] = agent.evacue
+    donnee_agent["numero"] = id(agent)
     return donnee_agent
 
 
@@ -411,7 +445,7 @@ def creer_application(chemin_reseau):
 
 async def sans_cache(requete, suite):
     """Demande au navigateur de revérifier chaque fichier à chaque chargement de la page.
-    Sans cela, il garde l'ancien visionneuse.js après une modification, et la page
+    Sans cela, il garde les anciens fichiers JavaScript après une modification, et la page
     n'a pas les dernières corrections. Un fichier inchangé n'est pas renvoyé (réponse
     304), donc le chargement reste rapide."""
     reponse = await suite(requete)
