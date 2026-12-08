@@ -1,426 +1,822 @@
-/* Visionneuse : un plan technique clair et sobre.
-   Les couleurs sont reprises dans visionneuse.js pour le dessin du graphe. */
+/* Interface de démonstration, direction « Indigo profond » : voir DESIGN.md.
+   Le plan occupe tout l'écran ; indicateurs, boutons et tiroirs flottent par-dessus.
+   Les couleurs sont reprises dans dessin.js pour le plan. Les tailles sont en rem :
+   le mode présentation agrandit tout en changeant la taille de base. */
+
+@font-face {
+  font-family: "Nunito";
+  src: url("vendor/nunito.woff2") format("woff2");
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
 
 :root {
-  --fond: #F5F7FA;
-  --encre: #1F2933;
-  --encre-douce: #52606D;
-  --trait: #9AA5B1;
-  --point: #7B8794;
-  --source: #FACC15;
-  --bord-source: #A16207;
-  --focus: #3B6EA8;
-  --non-pmr: #C2410C;
-  /* Occupation, du vert au rouge (niveaux 1 à 5, palette.py). */
+  --fond-profond: #0E0B2E;
+  --espace: #16124A;
+  --carte: #1E1960;
+  --carte-ombre: #120E3E;
+  --pilule: #2F2890;
+  --pilule-survol: #3A32A8;
+  --panneau: #9D93FF;
+  --lisere: #0B0926;
+  --sas: #FFC845;
+  --tunnel: #57E1FF;
+  --feu: #FF6B4A;
+  --alarme: #FF3D5E;
+  --texte: #F4F2FF;
+  --texte-doux: #B9B3F0;
+  --texte-sombre: #1A1240;
+  /* Occupation, du vert au rouge (niveaux 1 à 5, PLAN.md § 4.3). */
   --niveau-1: #1A9641;
   --niveau-2: #A6D96A;
   --niveau-3: #FDAE61;
   --niveau-4: #F46D43;
   --niveau-5: #D73027;
+  /* Mouvement. */
+  --rapide: 150ms;
+  --normale: 300ms;
+  --lente: 600ms;
+  --sortie: cubic-bezier(.22, 1, .36, 1);
+  --rebond: cubic-bezier(.34, 1.56, .64, 1);
+  /* Ombre plate, sans flou, comme une forme illustrée à deux tons. */
+  --ombre-plate: 0 0.375rem 0 var(--carte-ombre);
+  /* Fond des éléments qui flottent sur le plan : translucide, sans flou (un flou
+     d'arrière-plan coûterait cher à chaque image du plan animé). */
+  --verre: rgba(30, 25, 96, 0.86);
+  --verre-bord: rgba(157, 147, 255, 0.28);
 }
 
 * {
   box-sizing: border-box;
 }
 
-/* La page occupe tout l'écran : le bandeau en haut, le graphe prend le reste. */
+html {
+  font-size: 16px;
+}
+
+/* Mode présentation : tout ce qui est en rem grandit d'un quart. */
+html.presentation {
+  font-size: 20px;
+}
+
 html,
 body {
   height: 100%;
 }
 
 body {
-  display: flex;
-  flex-direction: column;
   margin: 0;
-  background: var(--fond);
-  color: var(--encre);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  font-size: 15px;
-  line-height: 1.4;
+  overflow: hidden;
+  background: var(--fond-profond);
+  color: var(--texte);
+  font-family: "Nunito", "Segoe UI", system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.45;
 }
 
-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px 24px;
-  padding: 14px 24px;
-  border-bottom: 1px solid var(--trait);
-  background: #FFFFFF;
-}
-
-h1 {
+h1,
+h2,
+p {
   margin: 0;
-  font-size: 20px;
-  font-weight: 600;
 }
 
-#resume {
-  margin: 0;
-  color: var(--encre-douce);
+code,
+pre {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.85em;
 }
 
-#recharger {
-  margin-left: auto;
+kbd {
+  padding: 0 0.3rem;
+  border-radius: 0.375rem;
+  background: var(--pilule);
+  font-family: inherit;
+  font-size: 0.8em;
+  font-weight: 800;
 }
 
-button {
-  padding: 6px 14px;
-  border: 1px solid var(--encre-douce);
-  border-radius: 4px;
-  background: #FFFFFF;
-  color: var(--encre);
-  font: inherit;
-  cursor: pointer;
-}
-
-button:hover {
-  background: var(--fond);
-}
-
-button:focus-visible,
-input:focus-visible,
-select:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
-}
-
-/* Barre de recherche : sous le bandeau, les critères se combinent. */
-.filtres {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 20px;
-  margin: 0;
-  padding: 10px 24px;
-  border-bottom: 1px solid var(--trait);
-  background: #FFFFFF;
-  font-size: 14px;
-}
-
-.filtres label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--encre-douce);
-}
-
-.filtres input,
-.filtres select {
-  padding: 4px 6px;
-  border: 1px solid var(--trait);
-  border-radius: 4px;
-  background: #FFFFFF;
-  color: var(--encre);
-  font: inherit;
-}
-
-#message-filtre {
-  margin: 0;
-  color: var(--encre-douce);
-}
-
-main {
-  position: relative;
-  flex: 1;
-  min-height: 400px;
-}
-
-#graphe {
+/* Texte lu par les lecteurs d'écran, invisible à l'écran. */
+.pour-lecteur {
   position: absolute;
-  inset: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
-/* Panneau « simulation.py » : calque des agents, posé exactement sur le graphe.
-   Il laisse passer les clics et la souris vers le graphe en dessous. */
+/* ---- Le plan, en plein écran --------------------------------------------------------- */
+
+.plan {
+  position: fixed;
+  inset: 0;
+  background: var(--espace);
+}
+
+#decor,
+#graphe,
 #agents {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Le calque des visiteurs laisse passer la souris jusqu'au graphe. */
+#agents {
   pointer-events: none;
 }
 
-/* Panneaux « navigation.py » et « chemins.py » : l'un sous l'autre, en haut à droite du
-   plan. Chacun se déplie au clic. */
-.panneaux {
+/* Choix du nœud à enflammer : un viseur. */
+.plan.choix-du-feu #graphe {
+  cursor: crosshair;
+}
+
+#infobulle {
   position: absolute;
-  top: 16px;
-  right: 16px;
   z-index: 5;
+  max-width: 22rem;
+  padding: 0.625rem 0.875rem;
+  border-radius: 1rem;
+  background: var(--carte);
+  box-shadow: var(--ombre-plate), 0 0 0 2px var(--pilule);
+  color: var(--texte);
+  font-size: 0.875rem;
+  white-space: pre-line;
+  pointer-events: none;
+  animation: entree var(--normale) var(--sortie);
+}
+
+.consigne {
+  position: absolute;
+  top: 4.5rem;
+  left: 50%;
+  z-index: 4;
+  padding: 0.625rem 1.25rem;
+  border-radius: 999px;
+  background: var(--feu);
+  color: #1A0A05;
+  font-weight: 800;
+  transform: translateX(-50%);
+  box-shadow: 0 0 1.5rem rgba(255, 107, 74, 0.5);
+  animation: entree var(--normale) var(--rebond);
+}
+
+.consigne kbd {
+  background: rgba(0, 0, 0, 0.15);
+}
+
+/* ---- Ce qui flotte sur le plan ----------------------------------------------------- */
+
+.entete,
+.indicateurs,
+.coin,
+.tiroir,
+.camera,
+.commandes,
+.coin-courbe {
+  position: fixed;
+  z-index: 10;
+}
+
+/* En haut à gauche : le titre. */
+.entete {
+  top: 0.75rem;
+  left: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
+.logo {
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.entete h1 {
+  font-size: 1.125rem;
+  font-weight: 900;
+}
+
+/* En haut au centre : une rangée de pastilles. */
+.indicateurs {
+  top: 0.75rem;
+  left: 50%;
+  display: flex;
+  gap: 0.5rem;
+  transform: translateX(-50%);
+}
+
+.indicateur {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 2.5rem;
+  padding: 0 0.875rem 0 0.625rem;
+  border: 1px solid var(--verre-bord);
+  border-radius: 999px;
+  background: var(--verre);
+  white-space: nowrap;
+  animation: entree var(--lente) var(--rebond) backwards;
+}
+
+.indicateur:nth-child(2) { animation-delay: 60ms; }
+.indicateur:nth-child(3) { animation-delay: 120ms; }
+.indicateur:nth-child(4) { animation-delay: 180ms; }
+.indicateur:nth-child(5) { animation-delay: 240ms; }
+
+.indicateur svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.nombre {
+  display: inline-block;
+  font-size: 1.25rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.etiquette {
+  color: var(--texte-doux);
+  font-size: 0.8125rem;
+  font-weight: 800;
+}
+
+.indicateur-sauves .nombre {
+  color: var(--tunnel);
+}
+
+/* Des piégés : la pastille se teinte et luit (classe posée par indicateurs.js). */
+.indicateur-pieges.alerte {
+  border-color: var(--alarme);
+  background: rgba(74, 18, 64, 0.92);
+  box-shadow: 0 0 1.25rem rgba(255, 61, 94, 0.45);
+}
+
+.indicateur-pieges.alerte .nombre {
+  color: #FF8FA3;
+}
+
+.indicateur .nombre.saute {
+  animation: saute var(--normale) var(--rebond);
+}
+
+/* En haut à droite : les boutons des tiroirs et du mode présentation. */
+.coin {
+  top: 0.75rem;
+  right: 1rem;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.pilule.rond {
+  width: 2.75rem;
+  padding: 0;
+  font-size: 1.125rem;
+  font-weight: 900;
+}
+
+.coin .pilule[aria-expanded="true"],
+#mode-presentation[aria-pressed="true"] {
+  background: var(--sas);
+  color: var(--texte-sombre);
+}
+
+/* Les tiroirs : des panneaux translucides, fermés au départ. */
+.tiroir {
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--verre-bord);
+  border-radius: 1.25rem;
+  background: var(--verre);
+  box-shadow: var(--ombre-plate);
+  animation: entree var(--normale) var(--sortie);
+}
+
+.tiroir[hidden] {
+  display: none;
+}
+
+/* Les réglages, à gauche, sous le titre. Ils défilent dans le tiroir, sans barre
+   épaisse. */
+.tiroir-outils {
+  top: 4rem;
+  left: 1rem;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  width: 340px;
-  max-height: calc(100% - 32px);
+  gap: 0.875rem;
+  width: 22rem;
+  max-height: calc(100% - 10.5rem);
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--pilule-survol) transparent;
+}
+
+/* La légende, à droite, sous ses boutons. */
+.tiroir-legende {
+  top: 4rem;
+  right: 1rem;
+  width: 23rem;
+  max-height: calc(100% - 10.5rem);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--pilule-survol) transparent;
+}
+
+.tiroir-legende h2 {
+  font-size: 1rem;
+  font-weight: 900;
+}
+
+.tiroir-legende ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.125rem 0.75rem;
+  margin: 0.375rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tiroir-legende li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.tiroir-legende svg {
+  flex: none;
+  width: 1.375rem;
+  height: 1.375rem;
+}
+
+.tiroir-legende .titre-legende {
+  grid-column: 1 / -1;
+  margin-top: 0.5rem;
+  color: var(--texte-doux);
+  font-weight: 900;
+}
+
+.pastille {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0 0.125rem;
+  border: 3px solid var(--lisere);
+  border-radius: 50%;
+}
+
+.pastille.niveau-1 { background: var(--niveau-1); }
+.pastille.niveau-2 { background: var(--niveau-2); }
+.pastille.niveau-3 { background: var(--niveau-3); }
+.pastille.niveau-4 { background: var(--niveau-4); }
+.pastille.niveau-5 { background: var(--niveau-5); }
+
+/* ---- Le contenu du tiroir des réglages ------------------------------------------- */
+
+.onglets {
+  display: flex;
+  gap: 0.375rem;
+  padding: 0.375rem;
+  border-radius: 999px;
+  background: var(--carte-ombre);
+}
+
+.onglet {
+  flex: 1;
+  min-height: 2.5rem;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--texte-doux);
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background var(--normale) var(--sortie), color var(--normale) var(--sortie);
+}
+
+.onglet:hover {
+  color: var(--texte);
+}
+
+.onglet[aria-selected="true"] {
+  background: var(--sas);
+  color: var(--texte-sombre);
 }
 
 .panneau {
-  padding: 10px 14px;
-  border: 1px solid var(--trait);
-  border-radius: 4px;
-  background: #FFFFFF;
-  font-size: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  animation: entree var(--lente) var(--sortie);
 }
 
-.panneau summary {
-  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
-  font-weight: 600;
-  cursor: pointer;
+.panneau[hidden] {
+  display: none;
+}
+
+.explication {
+  color: var(--texte-doux);
+  font-size: 0.9375rem;
+}
+
+.resultat {
+  margin: 0;
+  color: var(--texte);
+  font-size: 0.875rem;
+  white-space: pre-line;
+}
+
+pre.resultat {
+  white-space: pre-wrap;
+}
+
+.formule {
+  color: var(--texte-doux);
+  font-size: 0.875rem;
+  font-style: italic;
 }
 
 .panneau label {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin: 10px 0;
-  color: var(--encre-douce);
+  gap: 0.25rem;
+  color: var(--texte-doux);
+  font-size: 0.875rem;
+  font-weight: 700;
 }
 
 .panneau label.case {
   flex-direction: row;
   align-items: center;
+  gap: 0.5rem;
 }
 
 .panneau input[type="text"],
+.panneau input[type="search"],
 .panneau input[type="number"],
 .panneau select {
-  padding: 4px 6px;
-  border: 1px solid var(--trait);
-  border-radius: 4px;
-  color: var(--encre);
+  min-height: 2.5rem;
+  padding: 0.375rem 0.75rem;
+  border: 2px solid transparent;
+  border-radius: 0.75rem;
+  background: var(--carte-ombre);
+  color: var(--texte);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.panneau input[type="checkbox"] {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--sas);
+}
+
+.boutons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.filtres {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* Les tiroirs des outils de développeur. */
+.outil {
+  border-radius: 1.25rem;
+  background: var(--carte);
+  box-shadow: var(--ombre-plate);
+}
+
+.outil summary {
+  min-height: 2.75rem;
+  padding: 0.625rem 1rem;
+  border-radius: 1.25rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.outil[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-bottom: 1rem;
+}
+
+.outil[open] > :not(summary) {
+  margin: 0 1rem;
+}
+
+.raccourcis {
+  color: var(--texte-doux);
+  font-size: 0.8125rem;
+}
+
+/* ---- Boutons --------------------------------------------------------------------- */
+
+.bouton,
+.pilule {
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--pilule);
+  color: var(--texte);
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--rapide) var(--sortie), transform var(--normale) var(--rebond);
+}
+
+.bouton:hover,
+.pilule:hover {
+  background: var(--pilule-survol);
+}
+
+/* Appui : le bouton s'écrase un peu, puis revient avec un léger rebond. */
+.bouton:active,
+.pilule:active {
+  transform: scale(0.94);
+  transition-duration: var(--rapide);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 3px solid var(--sas);
+  outline-offset: 2px;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ---- En bas : la caméra, la barre de lecture, la courbe -------------------------- */
+
+/* En bas à gauche : la caméra, dans une pilule translucide. */
+.camera {
+  bottom: 1rem;
+  left: 1rem;
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.375rem;
+  border: 1px solid var(--verre-bord);
+  border-radius: 999px;
+  background: var(--verre);
+}
+
+.camera .pilule {
+  min-width: 2.5rem;
+  padding: 0 0.75rem;
+  background: transparent;
+}
+
+.camera .pilule:hover {
+  background: var(--pilule-survol);
+}
+
+.camera .pilule[aria-pressed="true"] {
+  background: var(--sas);
+  color: var(--texte-sombre);
+}
+
+/* Au centre en bas : la barre de lecture, une pilule de 52 pixels de haut. */
+.commandes {
+  bottom: 1rem;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 3.25rem;
+  padding: 0 0.375rem;
+  border: 1px solid var(--verre-bord);
+  border-radius: 999px;
+  background: var(--verre);
+  transform: translateX(-50%);
+}
+
+.pilule-principale {
+  min-width: 7.5rem;
+  background: var(--sas);
+  color: var(--texte-sombre);
+}
+
+.pilule-principale:hover {
+  background: #FFD670;
+}
+
+.pilule-champ {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  cursor: default;
+}
+
+.pilule-champ:active {
+  transform: none;
+}
+
+.pilule-champ select,
+.pilule-champ input[type="number"] {
+  min-height: 1.875rem;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--carte-ombre);
+  color: var(--texte);
   font: inherit;
 }
 
-.panneau .explication,
-.panneau .formule {
-  margin: 8px 0;
-  color: var(--encre-douce);
+.pilule-champ input[type="number"] {
+  width: 4rem;
 }
 
-.panneau .boutons {
+.curseur input[type="range"] {
+  width: 7rem;
+  accent-color: var(--panneau);
+}
+
+/* La valeur garde sa place : le curseur ne bouge pas quand elle change. */
+.curseur span {
+  min-width: 3.25rem;
+  color: var(--texte-doux);
+  font-variant-numeric: tabular-nums;
+}
+
+.horloge {
+  min-width: 3.5rem;
+  color: var(--texte-doux);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.pilule-feu {
+  padding: 0 1.25rem;
+  background: var(--feu);
+  color: #1A0A05;
+  font-weight: 900;
+  box-shadow: 0 0 1.25rem rgba(255, 107, 74, 0.35);
+}
+
+.pilule-feu:hover {
+  background: #FF8466;
+}
+
+.pilule-feu[aria-pressed="true"] {
+  animation: battement 1s var(--sortie) infinite;
+}
+
+/* En bas à droite : le bouton de la courbe, et son tiroir au-dessus. */
+.coin-courbe {
+  right: 1rem;
+  bottom: 1rem;
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
 }
 
-#nav-resume {
-  margin: 10px 0 4px;
-}
-
-#nav-voisins {
-  margin: 0;
-  white-space: pre-wrap;
-  font-size: 13px;
-}
-
-/* Le résultat tient sur plusieurs lignes : le chemin, puis son coût. */
-#chemin-resultat,
-#evac-resultat,
-#inc-resultat {
-  margin: 10px 0 4px;
-  white-space: pre-wrap;
-}
-
-/* Infobulle : dit quel nœud ou quelle arête est survolé, et dans quel fichier le modifier. */
-#infobulle {
-  position: absolute;
-  z-index: 10;
-  max-width: 320px;
-  padding: 8px 12px;
-  border: 1px solid var(--encre-douce);
-  border-radius: 4px;
-  background: #FFFFFF;
-  font-size: 13px;
-  white-space: pre-line;
-  pointer-events: none;
-}
-
-#infobulle[hidden] {
-  display: none;
-}
-
-.legende {
-  position: absolute;
-  left: 16px;
-  bottom: 16px;
-  padding: 10px 14px;
-  border: 1px solid var(--trait);
-  border-radius: 4px;
-  background: #FFFFFF;
-  font-size: 13px;
-}
-
-.legende ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.legende li {
+#ouvrir-courbe {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 3px 0;
+  gap: 0.5rem;
+  height: 3.25rem;
+  border: 1px solid var(--verre-bord);
+  background: var(--verre);
 }
 
-/* Les formes de la légende imitent celles du graphe. */
-.forme {
+#ouvrir-courbe[aria-expanded="true"] {
+  border-color: var(--sas);
+}
+
+#mini-courbe {
+  width: 4rem;
+  height: 1.5rem;
+}
+
+/* Le tiroir de la courbe se range au-dessus de son bouton, dans le même coin. */
+.tiroir-courbe {
+  position: static;
+  width: 24rem;
+}
+
+.tiroir-courbe figcaption {
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+#courbe {
+  display: block;
+  width: 100%;
+  height: 10rem;
+}
+
+#courbe text {
+  fill: var(--texte-doux);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.legende-courbe {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--texte-doux);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.trait-courbe {
   display: inline-block;
-  flex: none;
+  width: 1.25rem;
+  height: 0.25rem;
+  margin-right: 0.25rem;
+  border-radius: 999px;
+  vertical-align: middle;
 }
 
-.forme.point {
-  width: 10px;
-  height: 10px;
-  margin: 0 5px;
-  border-radius: 50%;
-  background: var(--point);
+.trait-courbe.reseau {
+  background: var(--panneau);
 }
 
-.forme.source {
-  width: 13px;
-  height: 13px;
-  margin: 0 3px;
-  border: 2px solid var(--bord-source);
-  border-radius: 50%;
-  background: var(--source);
+.trait-courbe.station {
+  background: var(--sas);
 }
 
-/* Les agents de la simulation, dessinés comme sur le calque (visionneuse.js,
-   dessinerAgents) : un point noir, ou un carré orange pour un fauteuil. */
-.forme.visiteur {
-  width: 5px;
-  height: 5px;
-  margin: 0 7.5px;
-  border-radius: 50%;
-  background: var(--encre);
+/* ---- Animations ------------------------------------------------------------------- */
+
+@keyframes entree {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.97);
+  }
 }
 
-.forme.visiteur-pmr {
-  width: 6px;
-  height: 6px;
-  margin: 0 7px;
-  background: var(--non-pmr);
+@keyframes saute {
+  50% {
+    transform: scale(1.12);
+  }
 }
 
-/* Une personne qui évacue : un triangle (dessinerAgents). */
-.forme.visiteur-evacue {
-  width: 0;
-  height: 0;
-  margin: 0 5px;
-  border-right: 5px solid transparent;
-  border-bottom: 8px solid var(--encre);
-  border-left: 5px solid transparent;
+@keyframes battement {
+  50% {
+    box-shadow: 0 0 2.5rem rgba(255, 107, 74, 0.8);
+  }
 }
 
-/* L'incendie, montré sans couleur : halo, bordures en tirets ou double (STYLE). */
-.forme.fumee {
-  width: 10px;
-  height: 10px;
-  margin: 0 5px;
-  border-radius: 50%;
-  background: var(--point);
-  box-shadow: 0 0 0 4px rgba(82, 96, 109, 0.4);
-}
-
-.forme.enfume,
-.forme.bloque {
-  width: 14px;
-  height: 14px;
-  margin: 0 3px;
-  border-radius: 50%;
-  background: var(--point);
-}
-
-.forme.enfume {
-  border: 2px dashed var(--encre);
-}
-
-.forme.bloque {
-  border: 4px double var(--encre);
-}
-
-/* Une arête bloquée : une barrière ⊥ en son milieu. */
-.trait.barriere {
-  position: relative;
-}
-
-.trait.barriere::after {
-  content: "";
-  position: absolute;
-  left: 9px;
-  top: -6px;
-  height: 10px;
-  border-left: 2px solid var(--encre);
-}
-
-.titre-legende {
-  margin: 8px 0 2px;
-  font-weight: 600;
-}
-
-/* Les 5 couleurs d'occupation de la simulation. */
-.pastille {
-  display: inline-block;
-  flex: none;
-  width: 12px;
-  height: 12px;
-  margin: 0 4px;
-  border: 1px solid var(--encre-douce);
-  border-radius: 50%;
-}
-
-.pastille.niveau-1 {
-  background: var(--niveau-1);
-}
-
-.pastille.niveau-2 {
-  background: var(--niveau-2);
-}
-
-.pastille.niveau-3 {
-  background: var(--niveau-3);
-}
-
-.pastille.niveau-4 {
-  background: var(--niveau-4);
-}
-
-.pastille.niveau-5 {
-  background: var(--niveau-5);
-}
-
-.trait {
-  display: inline-block;
-  flex: none;
-  width: 20px;
-  border-top: 2px solid var(--trait);
-}
-
-.trait.non-pmr {
-  border-top: 2px dashed var(--non-pmr);
-}
-
-.trait.tunnel {
-  border-top: 5px solid var(--encre-douce);
-}
-
-/* Petit écran : la légende passe sous le graphe au lieu de le recouvrir. */
-@media (max-width: 700px) {
-  #graphe {
-    position: relative;
-    height: 60vh;
+/* Écran plus étroit (1366 × 768 par exemple) : la caméra et la courbe montent
+   au-dessus de la barre de lecture, qui prend le bas ; le titre se réduit au logo ;
+   les tiroirs s'arrêtent au-dessus de la caméra. */
+@media (max-width: 1700px) {
+  .camera,
+  .coin-courbe {
+    bottom: 5rem;
   }
 
-  /* Le calque des agents garde la hauteur du graphe. */
-  #agents {
-    bottom: auto;
-    height: 60vh;
+  .entete h1 {
+    display: none;
   }
 
-  .legende {
-    position: static;
-    margin: 12px 16px;
+  .tiroir-outils,
+  .tiroir-legende {
+    max-height: calc(100% - 13.5rem);
+  }
+}
+
+/* Mode présentation : tout ce qui est en rem grandit d'un quart (html.presentation) ;
+   la barre de lecture s'élargit d'autant : la caméra et la courbe montent au-dessus. */
+html.presentation .camera,
+html.presentation .coin-courbe {
+  bottom: 5rem;
+}
+
+/* Moins d'animations demandées par le système : tout reste immobile. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }

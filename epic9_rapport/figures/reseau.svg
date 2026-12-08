@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 330" font-family="Times New Roman, serif" font-size="13">
+<rect width="640" height="330" fill="white"/>
+<rect x="40" y="110" width="170" height="110" rx="14" fill="#f3f5fb" stroke="#333" stroke-width="1.5"/>
+<text x="125" y="160" text-anchor="middle" font-size="17" font-weight="bold">Station A</text>
+<text x="125" y="182" text-anchor="middle">12 nœuds, 14 arêtes</text>
+<rect x="430" y="20" width="170" height="110" rx="14" fill="#f3f5fb" stroke="#333" stroke-width="1.5"/>
+<text x="515" y="70" text-anchor="middle" font-size="17" font-weight="bold">Station B</text>
+<text x="515" y="92" text-anchor="middle">12 nœuds, 15 arêtes</text>
+<rect x="430" y="200" width="170" height="110" rx="14" fill="#f3f5fb" stroke="#333" stroke-width="1.5"/>
+<text x="515" y="250" text-anchor="middle" font-size="17" font-weight="bold">Station C</text>
+<text x="515" y="272" text-anchor="middle">12 nœuds, 16 arêtes</text>
+<path d="M210,165 Q320.0,90.0 430,75" fill="none" stroke="#3949ab" stroke-width="3"/>
+<text x="320" y="84" text-anchor="middle" font-size="12" fill="#1a237e">100 m, 8 pers./s</text>
+<path d="M210,165 Q320.0,210.0 430,255" fill="none" stroke="#3949ab" stroke-width="3"/>
+<text x="320" y="204" text-anchor="middle" font-size="12" fill="#1a237e">150 m, 8 pers./s</text>
+<path d="M40,165 C10,315 370,315 430,255" fill="none" stroke="#3949ab" stroke-width="3"/>
+<text x="170" y="312" text-anchor="middle" font-size="12" fill="#1a237e">200 m, 8 pers./s</text>
+<path d="M600,75 C640,75 640,255 600,255" fill="none" stroke="#3949ab" stroke-width="3"/>
+<text x="636" y="165" text-anchor="middle" font-size="12" fill="#1a237e">100 m, 8 pers./s</text>
+<rect x="24" y="154" width="32" height="22" fill="#d8eed8" stroke="#1b5e20" stroke-width="2"/>
+<text x="40" y="169" text-anchor="middle" font-size="11" font-weight="bold">A1</text>
+<rect x="194" y="154" width="32" height="22" fill="#d8eed8" stroke="#1b5e20" stroke-width="2"/>
+<text x="210" y="169" text-anchor="middle" font-size="11" font-weight="bold">A12</text>
+<rect x="414" y="64" width="32" height="22" fill="#d8eed8" stroke="#1b5e20" stroke-width="2"/>
+<text x="430" y="79" text-anchor="middle" font-size="11" font-weight="bold">B1</text>
+<rect x="584" y="64" width="32" height="22" fill="#d8eed8" stroke="#1b5e20" stroke-width="2"/>
+<text x="600" y="79" text-anchor="middle" font-size="11" font-weight="bold">B6</text>
+<rect x="414" y="244" width="32" height="22" fill="#d8eed8" stroke="#1b5e20" stroke-width="2"/>
+<text x="430" y="259" text-anchor="middle" font-size="11" font-weight="bold">C1</text>
+<rect x="584" y="244" width="32" height="22" fill="#d8eed8" stroke="#1b5e20" stroke-width="2"/>
+<text x="600" y="259" text-anchor="middle" font-size="11" font-weight="bold">C5</text>
+</svg>

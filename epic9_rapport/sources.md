@@ -98,3 +98,15 @@ Le réglage retenu donne un scénario instructif : une partie des occupants est 
 une partie piégée. Avec 0,1 et 10 (premier réglage), presque tout le monde est piégé ;
 avec s = 0,5, presque personne. Dans les deux cas, les questions du rapport n'auraient
 rien à comparer.
+
+## Police de l'interface
+
+### Nunito
+
+La page de démonstration (epic 7) utilise la police Nunito, de The Nunito Project
+Authors (https://github.com/googlefonts/nunito), copyright 2014. Elle est distribuée
+sous la SIL Open Font License, version 1.1, qui permet de la copier et de la
+redistribuer avec un logiciel. Le fichier `epic3_visionneuse/web/vendor/nunito.woff2`
+(jeu de caractères latin, graisses 400 à 900) a été téléchargé depuis Google Fonts
+le 2026-12-06. Le texte de la licence est copié à côté de lui, dans
+`epic3_visionneuse/web/vendor/nunito-OFL.txt`.
