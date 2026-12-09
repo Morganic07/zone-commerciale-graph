@@ -1,37 +1,54 @@
-/* Visionneuse : un plan technique clair et sobre.
-   Les couleurs sont reprises dans visionneuse.js pour le dessin du graphe. */
+/* Visionneuse : thème « espace », d'après la maquette Figma (Interface 4 à 8).
+   Les couleurs du plan sont reprises dans visionneuse.js (objet COULEURS). */
 
 :root {
+  /* Maquette */
   --fond: #1C2743;
-  --surface: #7E407F;
+  --violet: #4D3361;
+  --violet-clair: #7E407F;
+  --jaune: #EBC166;
+  --orange-feu: #F68834;
+  --station: #364772;
+
+  /* Texte et traits */
   --encre: #E8EAF6;
   --encre-douce: #A9AEC9;
-  --trait: #4A4F7A;
-  --point: #7B8794;
+  --trait: #6C74A8;
+  --point: #B4B9DB;
+  --focus: #22D3EE;
+
+  /* Plan */
   --arete: #22D3EE;
+  --tunnel: #8FE3F5;
   --source: #FACC15;
   --bord-source: #A16207;
-  --focus: #3B6EA8;
-  --non-pmr: #C2410C;
-  /* Occupation, du vert au rouge (niveaux 1 à 5, palette.py). */
-  --niveau-1: #1A9641;
-  --niveau-2: #A6D96A;
-  --niveau-3: #FDAE61;
-  --niveau-4: #F46D43;
-  --niveau-5: #D73027;
+  --non-pmr: #FF7B3D;
+
+  /* Occupation, du vert au rouge (niveaux 1 à 5, palette.py), éclaircie pour le fond sombre. */
+  --niveau-1: #13e55c;
+  --niveau-2: #c3eb55;
+  --niveau-3: #ffe83c;
+  --niveau-4: #fa7929;
+  --niveau-5: #f21e1e;
 }
 
 * {
   box-sizing: border-box;
 }
 
-/* La page occupe tout l'écran : le bandeau en haut, le graphe prend le reste. */
+/* Un élément « hidden » doit vraiment disparaître, même si sa classe lui donne un affichage. */
+[hidden] {
+  display: none !important;
+}
+
+/* La page occupe tout l'écran : la barre du haut, le plan, la barre du bas. */
 html,
 body {
   height: 100%;
 }
 
 body {
+  position: relative;
   display: flex;
   flex-direction: column;
   margin: 0;
@@ -40,7 +57,35 @@ body {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 15px;
   line-height: 1.4;
+  padding-left: 20px;
+  padding-right: 20px;
 }
+
+button {
+  padding: 6px 14px;
+  border: 1px solid var(--trait);
+  border-radius: 6px;
+  background: var(--fond);
+  color: var(--encre);
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #26335A;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------------------------ */
+/* Titre et filtres : masqués (hidden dans index.html), mais toujours là pour le JS.     */
+/* ------------------------------------------------------------------------------------ */
 
 header {
   display: flex;
@@ -49,7 +94,7 @@ header {
   gap: 8px 24px;
   padding: 14px 24px;
   border-bottom: 1px solid var(--trait);
-  background: var(--surface);;
+  background: var(--violet);
 }
 
 h1 {
@@ -58,36 +103,10 @@ h1 {
   font-weight: 600;
 }
 
-#resume {
-  margin: 0;
-  color: var(--encre-douce);
-}
-
 #recharger {
   margin-left: auto;
 }
 
-button {
-  padding: 6px 14px;
-  border-radius: 4px;
-  background: var(--surface);;
-  color: var(--encre);
-  font: inherit;
-  cursor: pointer;
-}
-
-button:hover {
-  background: var(--fond);
-}
-
-button:focus-visible,
-input:focus-visible,
-select:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
-}
-
-/* Barre de recherche : sous le bandeau, les critères se combinent. */
 .filtres {
   display: flex;
   flex-wrap: wrap;
@@ -96,7 +115,7 @@ select:focus-visible {
   margin: 0;
   padding: 10px 24px;
   border-bottom: 1px solid var(--trait);
-  background: var(--surface);;
+  background: var(--violet);
   font-size: 14px;
 }
 
@@ -110,8 +129,9 @@ select:focus-visible {
 .filtres input,
 .filtres select {
   padding: 4px 6px;
+  border: 1px solid var(--trait);
   border-radius: 4px;
-  background: var(--surface);;
+  background: var(--fond);
   color: var(--encre);
   font: inherit;
 }
@@ -120,6 +140,140 @@ select:focus-visible {
   margin: 0;
   color: var(--encre-douce);
 }
+
+/* ------------------------------------------------------------------------------------ */
+/* Barre du haut : la vue, les quatre indicateurs, et la courbe.                         */
+/* ------------------------------------------------------------------------------------ */
+
+/* La bande est posée par-dessus le plan et reste transparente : on voit le graphe derrière.
+   Elle laisse passer les clics ; seuls les indicateurs et la courbe les reçoivent. */
+.indicateurs {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 7;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 16px 16px 0;
+  pointer-events: none;
+}
+
+.indicateurs .cartes,
+.indicateurs .courbe {
+  pointer-events: auto;
+}
+
+.cartes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--violet);
+}
+
+.carte {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--fond);
+}
+
+.carte .valeur {
+  min-width: 26px;
+  padding: 1px 8px;
+  border-radius: 5px;
+  background: #FFFFFF;
+  color: var(--fond);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.carte .nom,
+.carte.vue {
+  color: var(--encre);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.carte select {
+  padding: 1px 6px;
+  border: none;
+  border-radius: 5px;
+  background: #FFFFFF;
+  color: var(--fond);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.courbe {
+  position: relative;
+  flex: none;
+  width: 300px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 3px solid var(--violet);
+  border-radius: 12px;
+  background: var(--fond);
+}
+
+.courbe figcaption {
+  color: var(--encre);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+#ind-courbe {
+  display: block;
+  width: 100%;
+  height: 64px;
+}
+
+#ind-courbe .axe {
+  stroke: var(--trait);
+  stroke-width: 1;
+}
+
+#ind-courbe .trace {
+  fill: none;
+  stroke: var(--arete);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+#ind-courbe text {
+  fill: var(--encre-douce);
+  font-size: 12px;
+}
+
+/* Le texte reste lu par les lecteurs d'écran, mais n'est plus affiché. */
+#ind-courbe-texte {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------------------------ */
+/* Le plan.                                                                              */
+/* ------------------------------------------------------------------------------------ */
 
 main {
   position: relative;
@@ -132,36 +286,99 @@ main {
   inset: 0;
 }
 
-/* Panneau « simulation.py » : calque des agents, posé exactement sur le graphe.
-   Il laisse passer les clics et la souris vers le graphe en dessous. */
+/* Calque des agents, posé exactement sur le graphe. Il laisse passer les clics et la
+   souris vers le graphe en dessous. */
 #agents {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 
-/* Panneaux « navigation.py » et « chemins.py » : l'un sous l'autre, en haut à droite du
-   plan. Chacun se déplie au clic. */
+/* Infobulle : dit quel nœud ou quelle arête est survolé, et dans quel fichier le modifier. */
+#infobulle {
+  position: absolute;
+  z-index: 10;
+  max-width: 320px;
+  padding: 8px 12px;
+  border: 1px solid var(--trait);
+  border-radius: 8px;
+  background: var(--violet);
+  color: var(--encre);
+  font-size: 13px;
+  white-space: pre-line;
+  pointer-events: none;
+}
+
+/* Message du feu (« Cliquez sur le nœud à enflammer », puis le résumé) : il n'existe
+   que lorsqu'il y a quelque chose à dire. */
+#inc-resultat {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  z-index: 4;
+  max-width: 360px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--violet);
+  font-size: 14px;
+  white-space: pre-wrap;
+}
+
+#inc-resultat:empty {
+  display: none;
+}
+
+/* ------------------------------------------------------------------------------------ */
+/* Boutons Outils, Réglages et « ? », et les tiroirs qu'ils ouvrent.                      */
+/* ------------------------------------------------------------------------------------ */
+
+.coin-boutons {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 6;
+  display: flex;
+  gap: 8px;
+}
+
+.coin-boutons button {
+  padding: 8px 12px;
+  border: none;
+  border-radius: 6px;
+  background: var(--violet-clair);
+  color: var(--encre);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.coin-boutons button:hover,
+.coin-boutons button[aria-expanded="true"] {
+  background: #9A5AA0;
+}
+
 .panneaux {
   position: absolute;
-  bottom: 64px;
   right: 16px;
+  bottom: 64px;
   z-index: 5;
   display: flex;
   flex-direction: column;
   gap: 8px;
   width: 340px;
   max-height: calc(100% - 80px);
+  padding: 10px;
   overflow-y: auto;
-  background-color: color-mix(in srgb, var(--surface) 50%, transparent);
-  padding: 24px;
-  border-radius: 4px;
+  border-radius: 12px;
+  background: var(--violet);
 }
 
 .panneau {
   padding: 10px 14px;
-  border-radius: 4px;
-  background: var(--surface);;
+  border-radius: 8px;
+  background: var(--fond);
   font-size: 14px;
 }
 
@@ -186,14 +403,13 @@ main {
 
 .panneau input[type="text"],
 .panneau input[type="number"],
-.panneau select,
-.barre-bas input[type="number"],
-.barre-bas select {
+.panneau select {
   padding: 4px 6px;
+  border: 1px solid var(--trait);
   border-radius: 4px;
+  background: var(--fond);
   color: var(--encre);
   font: inherit;
-  background: var(--fond);
 }
 
 .panneau .explication,
@@ -221,38 +437,25 @@ main {
 /* Le résultat tient sur plusieurs lignes : le chemin, puis son coût. */
 #chemin-resultat,
 #evac-resultat,
-#inc-resultat {
+#sim-resultat {
   margin: 10px 0 4px;
   white-space: pre-wrap;
 }
 
-/* Infobulle : dit quel nœud ou quelle arête est survolé, et dans quel fichier le modifier. */
-#infobulle {
-  position: absolute;
-  z-index: 10;
-  max-width: 320px;
-  padding: 8px 12px;
-  border: 1px solid var(--encre-douce);
-  border-radius: 4px;
-  background: var(--surface);;
-  font-size: 13px;
-  white-space: pre-line;
-  pointer-events: none;
-}
-
-#infobulle[hidden] {
-  display: none;
-}
+/* ------------------------------------------------------------------------------------ */
+/* Légende : s'ouvre avec le « ? ».                                                       */
+/* ------------------------------------------------------------------------------------ */
 
 .legende {
   position: absolute;
   right: 16px;
   bottom: 64px;
+  z-index: 5;
   max-height: calc(100% - 80px);
+  padding: 12px 16px;
   overflow-y: auto;
-  padding: 10px 14px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--surface) 50%, transparent);
+  border-radius: 12px;
+  background: var(--violet);
   font-size: 13px;
 }
 
@@ -293,7 +496,7 @@ main {
 }
 
 /* Les agents de la simulation, dessinés comme sur le calque (visionneuse.js,
-   dessinerAgents) : un point noir, ou un carré orange pour un fauteuil. */
+   dessinerAgents) : un point clair, ou un carré orange pour un fauteuil. */
 .forme.visiteur {
   width: 5px;
   height: 5px;
@@ -326,7 +529,7 @@ main {
   margin: 0 5px;
   border-radius: 50%;
   background: var(--point);
-  box-shadow: 0 0 0 4px rgba(82, 96, 109, 0.4);
+  box-shadow: 0 0 0 4px rgba(169, 174, 201, 0.4);
 }
 
 .forme.enfume,
@@ -401,10 +604,10 @@ main {
   flex: none;
   width: 20px;
   border-top: 2px solid var(--trait);
-  
-  .trait.arete {
-  border-top-color: var(--arete);
 }
+
+.trait.arete {
+  border-top-color: var(--arete);
 }
 
 .trait.non-pmr {
@@ -412,14 +615,125 @@ main {
 }
 
 .trait.tunnel {
-  border-top: 5px solid var(--encre-douce);
+  border-top: 5px solid var(--tunnel);
 }
 
-/* Petit écran : la légende passe sous le graphe au lieu de le recouvrir. */
+/* ------------------------------------------------------------------------------------ */
+/* Barre du bas : les commandes de la simulation.                                        */
+/* ------------------------------------------------------------------------------------ */
+
+.barre-bas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin: 0 16px 16px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--violet);
+}
+
+.barre-bas .boutons {
+  display: flex;
+  gap: 8px;
+}
+
+.barre-bas button {
+  padding: 8px 14px;
+  border: none;
+  border-radius: 6px;
+  background: var(--jaune);
+  color: var(--fond);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: 0 0 12px rgba(235, 193, 102, 0.45);
+}
+
+.barre-bas button:hover {
+  background: var(--jaune);
+  filter: brightness(1.1);
+}
+
+.barre-bas .feu {
+  background: var(--orange-feu);
+  box-shadow: 0 0 12px rgba(246, 136, 52, 0.45);
+}
+
+.barre-bas .feu:hover {
+  background: var(--orange-feu);
+}
+
+.barre-bas button:disabled {
+  opacity: 0.5;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.barre-bas label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--fond);
+  color: var(--encre);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.barre-bas select,
+.barre-bas input[type="number"] {
+  padding: 2px 6px;
+  border: none;
+  border-radius: 5px;
+  background: #FFFFFF;
+  color: var(--fond);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.barre-bas input[type="number"] {
+  width: 7ch;
+}
+
+/* Le symbole ↻ est petit par nature : on l'agrandit. */
+#sim-recommencer {
+  padding: 4px 12px;
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.barre-bas .puce {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: #FFFFFF;
+  color: var(--fond);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.barre-bas input[type="range"] {
+  width: 110px;
+  accent-color: var(--fond);
+}
+
+/* Petit écran : le graphe garde une hauteur raisonnable. */
 @media (max-width: 700px) {
   #graphe {
     position: relative;
     height: 60vh;
+     /* Sur petit écran, la bande repasse au-dessus du plan au lieu de le recouvrir. */
+  .indicateurs {
+    position: static;
+  }
   }
 
   /* Le calque des agents garde la hauteur du graphe. */
@@ -428,147 +742,7 @@ main {
     height: 60vh;
   }
 
-  .legende {
-    position: static;
-    margin: 12px 16px;
+  .courbe {
+    width: 100%;
   }
-}
-
-/* Rangée d'indicateurs et courbe (story 7.1) : sous les filtres, au-dessus du plan. */
-.indicateurs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 32px;
-  padding: 10px 24px;
-  border-bottom: 1px solid var(--trait);
-  background: color-mix(in srgb, var(--surface) 50%, transparent);
-}
-
-.cartes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.carte {
-  min-width: 130px;
-  padding: 6px 14px;
-  border: 1px solid var(--trait);
-  border-radius: 6px;
-  background: var(--fond);
-}
-
-.carte .valeur {
-  display: block;
-  font-size: 24px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.carte .nom {
-  font-size: 13px;
-  color: var(--encre-douce);
-}
-
-.courbe {
-  flex: 1;
-  min-width: 260px;
-  max-width: 420px;
-  margin: 0;
-}
-
-.courbe figcaption {
-  font-size: 13px;
-  color: var(--encre-douce);
-}
-
-#ind-courbe {
-  display: block;
-  width: 100%;
-  height: 70px;
-}
-
-#ind-courbe .axe {
-  stroke: var(--trait);
-  stroke-width: 1;
-}
-
-#ind-courbe .trace {
-  fill: none;
-  stroke: var(--focus);
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-
-#ind-courbe text {
-  fill: var(--encre-douce);
-  font-size: 9px;
-}
-
-#ind-courbe-texte {
-  margin: 0;
-  font-size: 13px;
-  color: var(--encre-douce);
-}
-
-.barre-bas {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 12px 20px;
-  padding: 10px 24px;
-  background: color-mix(in srgb, var(--surface) 50%, transparent);
-}
-
-.barre-bas .boutons {
-  display: flex;
-  gap: 15px;
-}
-
-.barre-bas label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--encre-douce);
-}
-
-.barre-bas .etat {
-  flex-basis: 100%;
-  font-size: 13px;
-  color: var(--encre-douce);
-}
-
-/* Un élément « hidden » doit vraiment disparaître, même si sa classe lui donne un affichage. */
-.tiroir[hidden],
-.legende[hidden] {
-  display: none;
-}
-
-.coin-boutons {
-  position: absolute;
-  right: 16px;
-  bottom: 16px;
-  z-index: 6;
-  display: flex;
-  gap: 8px;
-}
-
-[hidden] {
-  display: none !important;
-}
-
-.barre-bas .feu {
-  background: #F68834;
-  border: none;
-  box-shadow: 0 0 12px #F68834;
-  color: #1C2743;
-}
-
-.barre-bas .simuler {
-  background: #EBC166;
-  border: none;
-  box-shadow: 0 0 12px #EBC166;
-  color: #1C2743;
 }

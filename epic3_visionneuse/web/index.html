@@ -10,7 +10,7 @@
   <header hidden>
     <h1>Réseau de stations spatiales</h1>
     <button id="recharger" type="button">Recharger les fichiers</button>
-  </header hidden>
+  </header>
 
   <form class="filtres" role="search" id="filtres" hidden>
     <label>Nœud
@@ -40,13 +40,16 @@
     </label>
     <button id="tout-afficher" type="reset">Tout afficher</button>
     <p id="message-filtre" role="status"></p>
-  </form hidden>
+  </form>
 
   <section class="indicateurs" aria-label="Indicateurs de la simulation">
     <div class="cartes">
+      <label class="carte vue">Vue
+        <select id="vue"><option value="">Global</option></select>
+      </label>
       <div class="carte">
-        <span class="valeur" id="ind-visiteurs">0</span>
-        <span class="nom">visiteurs arrivés</span>
+        <span class="valeur" id="ind-presents">—</span>
+        <span class="nom">présents</span>
       </div>
       <div class="carte">
         <span class="valeur" id="ind-sauves">—</span>
@@ -62,7 +65,7 @@
       </div>
     </div>
     <figure class="courbe">
-      <figcaption>Personnes encore à bord</figcaption>
+      <figcaption>Encore à bord</figcaption>
       <svg id="ind-courbe" viewBox="0 0 300 70" role="img"
            aria-label="Courbe des personnes encore à bord depuis l'alarme"></svg>
       <p id="ind-courbe-texte">Pas d'évacuation en cours.</p>
@@ -74,14 +77,15 @@
     <canvas id="agents"></canvas>
     <div id="infobulle" hidden></div>
 
+    <p id="inc-resultat" role="status"></p>
+
     <div class="coin-boutons">
       <button id="bouton-outils" type="button" aria-expanded="false" aria-controls="tiroir-outils">Outils</button>
       <button id="bouton-reglages" type="button" aria-expanded="false" aria-controls="tiroir-reglages">Réglages</button>
-      <button id="bouton-aide" type="button" aria-expanded="false" aria-controls="legende" aria-label="Légende">?</button>
+      <button id="bouton-aide" type="button" aria-expanded="false" aria-controls="legende" aria-label="Légende" title="Légende">?</button>
     </div>
 
-
-    <div class="panneaux tiroir" id="tiroir-outils" hidden>
+    <div class="panneaux" id="tiroir-outils" hidden>
     <details class="panneau">
       <summary>navigation.py</summary>
       <p class="explication">
@@ -114,7 +118,7 @@
         Lance <code>plus_court_chemin</code>, <code>chemin_le_moins_encombre</code> et
         <code>chemin_pmr</code> du moteur Python (algorithme de Dijkstra) sur le même trajet :
         les trois chemins s'écrivent l'un sous l'autre avec leur coût, et celui du critère
-        choisi se dessine en noir sur le plan.
+        choisi se dessine en blanc sur le plan.
       </p>
       <label>Départ
         <input id="chemin-depart" type="text" placeholder="ex. A1" autocomplete="off">
@@ -164,7 +168,7 @@
     </details>
     </div>
 
-    <div class="panneaux tiroir" id="tiroir-reglages" hidden>
+    <div class="panneaux" id="tiroir-reglages" hidden>
     <details class="panneau">
       <summary>simulation.py</summary>
       <p class="explication">
@@ -177,15 +181,15 @@
         chaque arête le nombre de personnes qui y marchent, puis celles qui attendent à
         son bout. La couleur d'un nœud ou d'une arête dit son taux d'occupation τ, du
         vert au rouge, en 5 niveaux (palette.py, voir la légende) ; un nœud plein est
-        aussi cerclé de noir, et une arête où des personnes attendent passe au rouge.
+        aussi cerclé de blanc, et une arête où des personnes attendent passe au rouge.
         Survolez un nœud ou une arête : l'infobulle donne τ et son niveau.
       </p>
       <p class="explication">
-        Chaque visiteur est un point noir ; un visiteur en fauteuil, un carré orange.
+        Chaque visiteur est un point clair ; un visiteur en fauteuil, un carré orange.
         Ceux qui attendent une place font la queue au bout de leur arête, ou sous leur
         sas d'arrivée.
       </p>
-      
+      <p id="sim-resultat" role="status"></p>
     </details>
 
     <details class="panneau">
@@ -219,7 +223,7 @@
     </details>
     </div>
 
-      <aside class="legende" id="legende" aria-label="Légende" hidden>
+    <aside class="legende" id="legende" aria-label="Légende" hidden>
       <ul>
         <li><span class="forme point"></span> Noeud</li>
         <li><span class="forme source"></span> Sas (noeud source)</li>
@@ -248,34 +252,32 @@
     </aside>
   </main>
 
-    <div class="barre-bas">
+  <div class="barre-bas">
     <div class="boutons">
-        <button id="sim-lecture" class="simuler" type="button">Lancer</button>
-        <button id="sim-pas" class="simuler" type="button">1 pas</button>
-        <button id="sim-recommencer" class="simuler" type="button">↻</button>
-        <button id="inc-allumer" class="feu" type="button">Allumer un feu</button>
+      <button id="sim-lecture" type="button">Lancer</button>
+      <button id="sim-pas" type="button">1 pas</button>
+      <button id="sim-recommencer" type="button" aria-label="Recommencer" title="Recommencer">↻</button>
+      <button id="inc-allumer" class="feu" type="button">Allumer un feu</button>
     </div>
-    <!-- coupe ici le label Vitesse (avec son select) -->
-     <label>Vitesse de la lecture
-        <select id="sim-vitesse">
-          <option value="1">1 pas par seconde</option>
-          <option value="2">2 pas par seconde</option>
-          <option value="5" selected>5 pas par seconde</option>
-          <option value="10">10 pas par seconde</option>
-          <option value="20">20 pas par seconde</option>
-        </select>
-      </label>
-     <label>Affluence : <span id="sim-arrivees-valeur">30 par minute</span>
+    <label>Vitesse
+      <select id="sim-vitesse">
+        <option value="1">1 pas/s</option>
+        <option value="2">2 pas/s</option>
+        <option value="5" selected>5 pas/s</option>
+        <option value="10">10 pas/s</option>
+        <option value="20">20 pas/s</option>
+      </select>
+    </label>
+    <label>Affluence
+      <span class="puce">
         <input id="sim-arrivees" type="range" value="30" min="0" max="60" step="5">
-      </label>
-      <label>Fauteuils
-        <title>Part en fauteuil, entre 0 et 1 (prise en compte au départ et à "Recommencer" )></title>
-        <input id="sim-pmr" type="number" value="0.1" min="0" max="1" step="0.1">
-      </label>
-    <div class="etat">
-      <p id="sim-resultat" role="status"></p>
-      <p id="inc-resultat" role="status"></p>
-    </div>
+        <span id="sim-arrivees-valeur">30/min</span>
+      </span>
+    </label>
+    <label>Fauteuils
+      <input id="sim-pmr" type="number" value="0.1" min="0" max="1" step="0.1"
+             title="Part en fauteuil, entre 0 et 1 (prise en compte au départ et à « Recommencer »)">
+    </label>
   </div>
 
   <script src="vendor/cytoscape.min.js"></script>

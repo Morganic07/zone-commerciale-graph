@@ -3,21 +3,25 @@
 
 // Mêmes couleurs que dans style.css.
 const COULEURS = {
+  fond: "#1C2743",
+  station: "#364772",
   encre: "#E8EAF6",
   encreDouce: "#A9AEC9",
-  trait: "#7C83B5",
+  trait: "#6C74A8",
   point: "#B4B9DB",
   arete: "#22D3EE",
+  tunnel: "#8FE3F5",
   source: "#FACC15",
   bordSource: "#A16207",
-  nonPmr: "#C2410C",
+  nonPmr: "#FF7B3D",
   // Occupation, du vert au rouge : niveaux 1 et 2 verts (τ < 0,4), 3 et 4 orange
   // (0,4 ≤ τ < 0,8), 5 rouge (τ ≥ 0,8), comme les trois couleurs de la consigne.
-  niveau1: "#1A9641",
-  niveau2: "#A6D96A",
-  niveau3: "#FDAE61",
-  niveau4: "#F46D43",
-  niveau5: "#D73027"
+  // Le vert et le rouge sont éclaircis pour rester lisibles sur le bleu des stations.
+  niveau1: "#13e55c",
+  niveau2: "#c3eb55",
+  niveau3: "#ffe83c",
+  niveau4: "#fa7929",
+  niveau5: "#f21e1e"
 };
 
 // Apparence du graphe : tous les nœuds sont des points gris, sans nom.
@@ -28,7 +32,7 @@ const STYLE = [
   },
   {
     // Panneau simulation.py : un fin contour, pour que les couleurs pâles (niveaux 2
-    // et 3) restent visibles sur le fond blanc. Placé avant les sas, qui gardent leur
+    // et 3) restent visibles sur le fond sombre. Placé avant les sas, qui gardent leur
     // bord.
     selector: "node.simule",
     style: {"border-width": 1, "border-color": COULEURS.encreDouce}
@@ -37,7 +41,7 @@ const STYLE = [
     selector: ".station",
     style: {
       "label": "data(label)",
-      "background-color": "#232747",
+      "background-color": COULEURS.station,
       "border-width": 1,
       "border-color": COULEURS.trait,
       "padding": 30,
@@ -66,7 +70,7 @@ const STYLE = [
   },
   {
     selector: ".tunnel",
-    style: {"width": 5, "line-color": COULEURS.encreDouce}
+    style: {"width": 5, "line-color": COULEURS.tunnel}
   },
   {
     selector: ".non-pmr",
@@ -171,12 +175,12 @@ const STYLE = [
       "font-size": 11,
       "color": COULEURS.encre,
       "font-family": "system-ui, sans-serif",
-      "text-background-color": "#191C32",
+      "text-background-color": COULEURS.fond,
       "text-background-opacity": 0.8
     }
   },
   {
-    // Panneau simulation.py : un nœud plein est cerclé de noir.
+    // Panneau simulation.py : un nœud plein est cerclé de blanc.
     selector: ".plein",
     style: {"border-width": 3, "border-color": COULEURS.encre}
   },
@@ -1117,7 +1121,7 @@ async function recommencer() {
 // Curseur d'affluence, pendant qu'on le déplace : écrit sa valeur à côté de lui.
 function afficherAffluence() {
   const arrivees = document.getElementById("sim-arrivees").value;
-  document.getElementById("sim-arrivees-valeur").textContent = arrivees + " par minute";
+  document.getElementById("sim-arrivees-valeur").textContent = arrivees + "/min";
 }
 
 // Curseur d'affluence, une fois lâché : si une simulation tourne, envoie la valeur au
@@ -1179,7 +1183,7 @@ async function jouerUnPas() {
 function basculerLecture() {
   if (lecture.minuteur === null) {
     lecture.minuteur = setInterval(jouerUnPas, 1000 / pasParSeconde());
-    document.getElementById("sim-lecture").textContent = "❚❚ Pause";
+    document.getElementById("sim-lecture").textContent = "Pauser";
     // Le premier pas part tout de suite, sans attendre le minuteur.
     jouerUnPas();
   } else {
@@ -1192,7 +1196,7 @@ function arreterLecture() {
     clearInterval(lecture.minuteur);
     lecture.minuteur = null;
   }
-  document.getElementById("sim-lecture").textContent = "▶ Lecture";
+  document.getElementById("sim-lecture").textContent = "Lancer";
 }
 
 // Efface la simulation du plan, quand on recharge les fichiers du réseau.
@@ -1254,6 +1258,11 @@ function afficherFumee(noeud, fumee, statut) {
 function afficherIncendie(etatIncendie) {
   const resultat = document.getElementById("inc-resultat");
   if (etatIncendie === null) {
+    // Pas (ou plus) de feu : le message de l'ancien feu s'efface, sauf pendant le choix du
+    // nœud, où il dit « Cliquez sur le nœud à enflammer ».
+    if (!incendie.choixDuNoeud) {
+      resultat.textContent = "";
+    }
     return;
   }
   let texte = "Feu en " + etatIncendie.en_feu + "\n";
@@ -1280,23 +1289,24 @@ function afficherIncendie(etatIncendie) {
 // mis en avant au-dessus du plan.
 // ---------------------------------------------------------------------------------------
 
-// Écrit les quatre indicateurs. Sans feu, ou avant l'alarme, les trois qui dépendent de
+// Écrit les quatre indicateurs (présents à l'alarme, sauvés, piégés, durée). Sans feu, ou avant l'alarme, les trois qui dépendent de
 // l'évacuation restent à « — » : ils n'ont pas encore de sens.
 function afficherIndicateurs(resultat) {
   const etatIncendie = resultat.incendie;
-  document.getElementById("ind-visiteurs").textContent = resultat.compteurs.crees;
-
+  let presents = "—";
   let sauves = "—";
   let pieges = "—";
   let duree = "—";
   let courbe = [];
   if (etatIncendie !== null && etatIncendie.alarme) {
+    presents = etatIncendie.presents;
     sauves = etatIncendie.sauves;
     pieges = etatIncendie.pieges;
     // Tant que des personnes sont à bord, la durée n'est pas connue.
     duree = etatIncendie.duree !== null ? etatIncendie.duree + " s" : "en cours";
     courbe = etatIncendie.courbe;
   }
+  document.getElementById("ind-presents").textContent = presents;
   document.getElementById("ind-sauves").textContent = sauves;
   document.getElementById("ind-pieges").textContent = pieges;
   document.getElementById("ind-duree").textContent = duree;
@@ -1305,7 +1315,7 @@ function afficherIndicateurs(resultat) {
 
 // Remet les indicateurs à zéro, quand la simulation est effacée.
 function effacerIndicateurs() {
-  document.getElementById("ind-visiteurs").textContent = "0";
+  document.getElementById("ind-presents").textContent = "—";
   document.getElementById("ind-sauves").textContent = "—";
   document.getElementById("ind-pieges").textContent = "—";
   document.getElementById("ind-duree").textContent = "—";
@@ -1421,7 +1431,8 @@ async function allumerAuClic(evenement) {
 function dessiner(cy, reseau) {
   cy.elements().remove();
   cy.add(creerElements(reseau));
-  cy.fit(undefined, 40);
+  remplirLesVues();
+  cy.fit(undefined, 80);
   // Après un rechargement, la recherche en cours s'applique au nouveau dessin.
   appliquerFiltres();
   // Les résultats de navigation.py et de chemins.py portaient sur l'ancien dessin :
@@ -1430,6 +1441,31 @@ function dessiner(cy, reseau) {
   effacerChemin();
   effacerEvacuation();
   effacerSimulation();
+}
+
+// Menu « Vue » : le réseau entier, ou le zoom sur une station.
+function remplirLesVues() {
+  const menu = document.getElementById("vue");
+  menu.innerHTML = "";
+  const global = document.createElement("option");
+  global.value = "";
+  global.textContent = "Global";
+  menu.appendChild(global);
+  for (const station of cy.nodes(".station")) {
+    const option = document.createElement("option");
+    option.value = station.id();
+    option.textContent = station.data("label");
+    menu.appendChild(option);
+  }
+}
+
+function changerLaVue() {
+  const identifiant = document.getElementById("vue").value;
+  let cible = cy.elements();
+  if (identifiant !== "") {
+    cible = cy.getElementById(identifiant);
+  }
+  cy.animate({fit: {eles: cible, padding: 80}, duration: 300});
 }
 
 const cy = cytoscape({
@@ -1493,11 +1529,10 @@ window.addEventListener("resize", dessinerAgents);
 // Il suit aussi les nœuds déplacés à la souris : déplacer une station déplace ses nœuds.
 cy.on("position", "node", suivreLesNoeuds);
 
-// Entrée dans le champ de recherche ne doit pas recharger la page.
-document.getElementById("filtres").addEventListener("submit", empecherEnvoi);
-chargerReseau();
+// Menu « Vue ».
+document.getElementById("vue").addEventListener("change", changerLaVue);
 
-// Boutons Outils, Réglages et ? : chacun ouvre ou ferme son panneau, un seul à la fois.
+// Boutons Outils, Réglages et « ? » : chacun ouvre ou ferme son tiroir, un seul à la fois.
 const tiroirs = [
   {bouton: "bouton-outils", panneau: "tiroir-outils"},
   {bouton: "bouton-reglages", panneau: "tiroir-reglages"},
@@ -1522,6 +1557,13 @@ for (const tiroir of tiroirs) {
   });
 }
 
+// Échap referme tout.
+document.addEventListener("keydown", function (evenement) {
+  if (evenement.key === "Escape") {
+    basculerTiroir(null);
+  }
+});
+
 // Le « ? » montre la légende au survol, et la garde ouverte si on a cliqué dessus.
 const boutonAide = document.getElementById("bouton-aide");
 const legende = document.getElementById("legende");
@@ -1534,3 +1576,7 @@ boutonAide.addEventListener("mouseleave", function () {
     legende.hidden = true;
   }
 });
+
+// Entrée dans le champ de recherche ne doit pas recharger la page.
+document.getElementById("filtres").addEventListener("submit", empecherEnvoi);
+chargerReseau();
