@@ -2,8 +2,8 @@
    Les couleurs sont reprises dans visionneuse.js pour le dessin du graphe. */
 
 :root {
-  --fond: #191C32;
-  --surface: #2C2F5A;
+  --fond: #1C2743;
+  --surface: #7E407F;
   --encre: #E8EAF6;
   --encre-douce: #A9AEC9;
   --trait: #4A4F7A;
@@ -69,7 +69,6 @@ h1 {
 
 button {
   padding: 6px 14px;
-  border: 1px solid var(--encre-douce);
   border-radius: 4px;
   background: var(--surface);;
   color: var(--encre);
@@ -111,7 +110,6 @@ select:focus-visible {
 .filtres input,
 .filtres select {
   padding: 4px 6px;
-  border: 1px solid var(--trait);
   border-radius: 4px;
   background: var(--surface);;
   color: var(--encre);
@@ -146,20 +144,22 @@ main {
    plan. Chacun se déplie au clic. */
 .panneaux {
   position: absolute;
-  top: 16px;
+  bottom: 64px;
   right: 16px;
   z-index: 5;
   display: flex;
   flex-direction: column;
   gap: 8px;
   width: 340px;
-  max-height: calc(100% - 32px);
+  max-height: calc(100% - 80px);
   overflow-y: auto;
+  background-color: color-mix(in srgb, var(--surface) 50%, transparent);
+  padding: 24px;
+  border-radius: 4px;
 }
 
 .panneau {
   padding: 10px 14px;
-  border: 1px solid var(--trait);
   border-radius: 4px;
   background: var(--surface);;
   font-size: 14px;
@@ -186,9 +186,10 @@ main {
 
 .panneau input[type="text"],
 .panneau input[type="number"],
-.panneau select {
+.panneau select,
+.barre-bas input[type="number"],
+.barre-bas select {
   padding: 4px 6px;
-  border: 1px solid var(--trait);
   border-radius: 4px;
   color: var(--encre);
   font: inherit;
@@ -245,12 +246,13 @@ main {
 
 .legende {
   position: absolute;
-  left: 16px;
-  bottom: 16px;
+  right: 16px;
+  bottom: 64px;
+  max-height: calc(100% - 80px);
+  overflow-y: auto;
   padding: 10px 14px;
-  border: 1px solid var(--trait);
   border-radius: 4px;
-  background: var(--surface);;
+  background: color-mix(in srgb, var(--surface) 50%, transparent);
   font-size: 13px;
 }
 
@@ -440,7 +442,7 @@ main {
   gap: 12px 32px;
   padding: 10px 24px;
   border-bottom: 1px solid var(--trait);
-  background: var(--surface);;
+  background: color-mix(in srgb, var(--surface) 50%, transparent);
 }
 
 .cartes {
@@ -508,4 +510,65 @@ main {
   margin: 0;
   font-size: 13px;
   color: var(--encre-douce);
+}
+
+.barre-bas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 20px;
+  padding: 10px 24px;
+  background: color-mix(in srgb, var(--surface) 50%, transparent);
+}
+
+.barre-bas .boutons {
+  display: flex;
+  gap: 15px;
+}
+
+.barre-bas label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--encre-douce);
+}
+
+.barre-bas .etat {
+  flex-basis: 100%;
+  font-size: 13px;
+  color: var(--encre-douce);
+}
+
+/* Un élément « hidden » doit vraiment disparaître, même si sa classe lui donne un affichage. */
+.tiroir[hidden],
+.legende[hidden] {
+  display: none;
+}
+
+.coin-boutons {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 6;
+  display: flex;
+  gap: 8px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.barre-bas .feu {
+  background: #F68834;
+  border: none;
+  box-shadow: 0 0 12px #F68834;
+  color: #1C2743;
+}
+
+.barre-bas .simuler {
+  background: #EBC166;
+  border: none;
+  box-shadow: 0 0 12px #EBC166;
+  color: #1C2743;
 }

@@ -7,12 +7,12 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
+  <header hidden>
     <h1>Réseau de stations spatiales</h1>
     <button id="recharger" type="button">Recharger les fichiers</button>
-  </header>
+  </header hidden>
 
-  <form class="filtres" role="search" id="filtres">
+  <form class="filtres" role="search" id="filtres" hidden>
     <label>Nœud
       <input id="filtre-id" type="search" placeholder="ex. A2" size="6" autocomplete="off">
     </label>
@@ -40,7 +40,7 @@
     </label>
     <button id="tout-afficher" type="reset">Tout afficher</button>
     <p id="message-filtre" role="status"></p>
-  </form>
+  </form hidden>
 
   <section class="indicateurs" aria-label="Indicateurs de la simulation">
     <div class="cartes">
@@ -74,7 +74,14 @@
     <canvas id="agents"></canvas>
     <div id="infobulle" hidden></div>
 
-    <div class="panneaux">
+    <div class="coin-boutons">
+      <button id="bouton-outils" type="button" aria-expanded="false" aria-controls="tiroir-outils">Outils</button>
+      <button id="bouton-reglages" type="button" aria-expanded="false" aria-controls="tiroir-reglages">Réglages</button>
+      <button id="bouton-aide" type="button" aria-expanded="false" aria-controls="legende" aria-label="Légende">?</button>
+    </div>
+
+
+    <div class="panneaux tiroir" id="tiroir-outils" hidden>
     <details class="panneau">
       <summary>navigation.py</summary>
       <p class="explication">
@@ -155,7 +162,9 @@
       </div>
       <p id="evac-resultat" role="status"></p>
     </details>
+    </div>
 
+    <div class="panneaux tiroir" id="tiroir-reglages" hidden>
     <details class="panneau">
       <summary>simulation.py</summary>
       <p class="explication">
@@ -176,27 +185,7 @@
         Ceux qui attendent une place font la queue au bout de leur arête, ou sous leur
         sas d'arrivée.
       </p>
-      <label>Affluence : <span id="sim-arrivees-valeur">30 par minute</span>
-        <input id="sim-arrivees" type="range" value="30" min="0" max="60" step="5">
-      </label>
-      <label>Part en fauteuil (entre 0 et 1, prise en compte au départ et à « Recommencer »)
-        <input id="sim-pmr" type="number" value="0.1" min="0" max="1" step="0.1">
-      </label>
-      <label>Vitesse de la lecture
-        <select id="sim-vitesse">
-          <option value="1">1 pas par seconde</option>
-          <option value="2">2 pas par seconde</option>
-          <option value="5" selected>5 pas par seconde</option>
-          <option value="10">10 pas par seconde</option>
-          <option value="20">20 pas par seconde</option>
-        </select>
-      </label>
-      <div class="boutons">
-        <button id="sim-lecture" type="button">▶ Lecture</button>
-        <button id="sim-pas" type="button">1 pas</button>
-        <button id="sim-recommencer" type="button">↻ Recommencer</button>
-      </div>
-      <p id="sim-resultat" role="status"></p>
+      
     </details>
 
     <details class="panneau">
@@ -227,14 +216,10 @@
       <label>δ (retard des nœuds sans capteur, en secondes)
         <input id="inc-delta" type="number" min="0" step="1">
       </label>
-      <div class="boutons">
-        <button id="inc-allumer" type="button">🔥 Allumer un feu</button>
-      </div>
-      <p id="inc-resultat" role="status"></p>
     </details>
     </div>
 
-    <aside class="legende" aria-label="Légende">
+      <aside class="legende" id="legende" aria-label="Légende" hidden>
       <ul>
         <li><span class="forme point"></span> Noeud</li>
         <li><span class="forme source"></span> Sas (noeud source)</li>
@@ -262,6 +247,36 @@
       </ul>
     </aside>
   </main>
+
+    <div class="barre-bas">
+    <div class="boutons">
+        <button id="sim-lecture" class="simuler" type="button">Lancer</button>
+        <button id="sim-pas" class="simuler" type="button">1 pas</button>
+        <button id="sim-recommencer" class="simuler" type="button">↻</button>
+        <button id="inc-allumer" class="feu" type="button">Allumer un feu</button>
+    </div>
+    <!-- coupe ici le label Vitesse (avec son select) -->
+     <label>Vitesse de la lecture
+        <select id="sim-vitesse">
+          <option value="1">1 pas par seconde</option>
+          <option value="2">2 pas par seconde</option>
+          <option value="5" selected>5 pas par seconde</option>
+          <option value="10">10 pas par seconde</option>
+          <option value="20">20 pas par seconde</option>
+        </select>
+      </label>
+     <label>Affluence : <span id="sim-arrivees-valeur">30 par minute</span>
+        <input id="sim-arrivees" type="range" value="30" min="0" max="60" step="5">
+      </label>
+      <label>Fauteuils
+        <title>Part en fauteuil, entre 0 et 1 (prise en compte au départ et à "Recommencer" )></title>
+        <input id="sim-pmr" type="number" value="0.1" min="0" max="1" step="0.1">
+      </label>
+    <div class="etat">
+      <p id="sim-resultat" role="status"></p>
+      <p id="inc-resultat" role="status"></p>
+    </div>
+  </div>
 
   <script src="vendor/cytoscape.min.js"></script>
   <script src="visionneuse.js"></script>

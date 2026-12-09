@@ -1496,3 +1496,41 @@ cy.on("position", "node", suivreLesNoeuds);
 // Entrée dans le champ de recherche ne doit pas recharger la page.
 document.getElementById("filtres").addEventListener("submit", empecherEnvoi);
 chargerReseau();
+
+// Boutons Outils, Réglages et ? : chacun ouvre ou ferme son panneau, un seul à la fois.
+const tiroirs = [
+  {bouton: "bouton-outils", panneau: "tiroir-outils"},
+  {bouton: "bouton-reglages", panneau: "tiroir-reglages"},
+  {bouton: "bouton-aide", panneau: "legende"}
+];
+
+function basculerTiroir(choisi) {
+  for (const tiroir of tiroirs) {
+    const panneau = document.getElementById(tiroir.panneau);
+    const bouton = document.getElementById(tiroir.bouton);
+    // Le tiroir choisi s'ouvre s'il était fermé ; tous les autres se ferment.
+    const etaitOuvert = bouton.getAttribute("aria-expanded") === "true";
+    const ouvrir = tiroir === choisi && !etaitOuvert;
+    panneau.hidden = !ouvrir;
+    bouton.setAttribute("aria-expanded", String(ouvrir));
+  }
+}
+
+for (const tiroir of tiroirs) {
+  document.getElementById(tiroir.bouton).addEventListener("click", function () {
+    basculerTiroir(tiroir);
+  });
+}
+
+// Le « ? » montre la légende au survol, et la garde ouverte si on a cliqué dessus.
+const boutonAide = document.getElementById("bouton-aide");
+const legende = document.getElementById("legende");
+
+boutonAide.addEventListener("mouseenter", function () {
+  legende.hidden = false;
+});
+boutonAide.addEventListener("mouseleave", function () {
+  if (boutonAide.getAttribute("aria-expanded") !== "true") {
+    legende.hidden = true;
+  }
+});
