@@ -674,7 +674,7 @@ Pendant un incendie, l'interface montre (figure 14) :
 - les éléments bloqués : un nœud hachuré de jaune avec un badge rouge, une arête en tirets fermée par une écoutille à chaque bout ;
 - les personnes qui évacuent, signalées par une flèche cyan au-dessus de la tête, tournée vers où elles vont.
 
-Le mobilier des pièces et le fond (ciel étoilé, planètes, météorite, étoiles filantes) sont purement décoratifs et ne doivent pas être lus comme des données.
+Le mobilier des pièces et le fond (ciel étoilé, planètes, étoiles filantes) sont purement décoratifs et ne doivent pas être lus comme des données.
 
 ![Vue d'ensemble du réseau après 500 s à 60 arrivées par minute, en mode graphe. Chaque nœud et chaque arête a la couleur de son niveau d'occupation ; le panneau de la station A donne ses présents et l'occupation de chaque module ; la courbe « Encore à bord » est ouverte.](figures/ensemble.png 100%)
 
@@ -687,7 +687,7 @@ L'interface vise les critères suivants :
 - le contraste AA ;
 - des repères redondants, puisque la couleur ne porte jamais seule une information (§ 3.4) ;
 - un focus visible et une utilisation au clavier : la touche Tab parcourt les commandes et les stations, Entrée ouvre le panneau d'une station, les flèches déplacent la station choisie, Échap referme le tiroir ouvert ; le zoom se fait à la molette ou au pavé tactile, et le bouton « Graphe » donne la vue en coupe sans zoomer ;
-- le respect de la préférence « réduire les animations » : le ciel et les planètes restent immobiles, la météorite et les étoiles filantes disparaissent, la fumée et les flammes sont figées, et les astronautes gardent la pose à l'arrêt.
+- le respect de la préférence « réduire les animations » : le ciel et les planètes restent immobiles, les étoiles filantes disparaissent, la fumée et les flammes sont figées, et les astronautes gardent la pose à l'arrêt.
 
 La scène est un seul dessin SVG très détaillé : tout ce qui s'anime en continu oblige le navigateur à le repeindre. Deux choix en découlent. Les silhouettes des visiteurs sont dessinées une seule fois puis recopiées, et un astronaute change de pas à chaque pas de simulation plutôt que de bouger en continu. Les bouffées de fumée sont réutilisées d'une image à l'autre, et leur nombre maximal baisse tout seul quand les images ralentissent. Nous n'avons mesuré les performances que dans un navigateur sans carte graphique : 50 images par seconde pendant une simulation de 150 visiteurs (60 sans simulation), et environ 40 pendant un incendie, une fois le nombre de bouffées stabilisé. Les mêmes animations en continu faisaient tomber la simulation à 13 images par seconde.
 

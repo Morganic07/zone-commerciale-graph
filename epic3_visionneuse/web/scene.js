@@ -231,6 +231,7 @@ function dessinerCiel() {
     s += `<circle class="respire" cx="${px}" cy="${py}" r="9" fill="#FFFFFF" ${rythme(5 + r() * 5, 0.14)}/><circle cx="${px}" cy="${py}" r="3.2" fill="#FFFFFF"/>`;
   }
   s += `</g>`;
+  s += planetes(); // planetes.js : par-dessus les étoiles
   svg.innerHTML = s;
 }
 

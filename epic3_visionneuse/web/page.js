@@ -1,6 +1,6 @@
 // Démarrage de la page : dessine le ciel, demande le réseau au serveur, construit la scène,
 // puis branche les commandes. Ordre des fichiers (index.html) : iso.js et stations.js (le dessin),
-// scene.js (la scène), simulation.js, outils.js, puis celui-ci.
+// scene.js (la scène), planetes.js (le décor du fond), simulation.js, outils.js, puis celui-ci.
 
 // Demande le réseau au serveur, qui relit les fichiers JSON à chaque fois : après une
 // modification d'un fichier, recharger la page suffit.
@@ -10,6 +10,7 @@ async function chargerReseau() {
 
 async function demarrer() {
   dessinerCiel();
+  animerPlanetes(); // n'attend pas : la rotation démarre quand ses textures sont chargées
   // Sans réseau (serveur arrêté, fichier JSON invalide, station sans illustration), la page
   // le dit au lieu de rester vide.
   try {
