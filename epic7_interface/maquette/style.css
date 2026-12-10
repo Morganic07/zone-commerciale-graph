@@ -49,6 +49,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
   from { transform: translate(0, 0); }
   to { transform: translate(var(--dx), var(--dy)); }
 }
+/* les planètes dérivent aussi, plus lentement que les étoiles : la lointaine presque pas */
+#ciel .planete-proche { animation: derive 40s ease-in-out infinite alternate; --dx: 22px; --dy: -12px; }
+#ciel .planete-lointaine { animation: derive 60s ease-in-out infinite alternate; --dx: -8px; --dy: 5px; }
+/* la surface qui tourne remplit exactement le disque (planetes.js) */
+#ciel .surface-tournante canvas { display: block; width: 100%; height: 100%; }
 #ciel .nebuleuse { animation: nebuleuse ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
 @keyframes nebuleuse {
   from { opacity: 0.3; transform: scale(0.92) translate(-20px, 12px); }

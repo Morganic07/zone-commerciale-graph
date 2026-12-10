@@ -81,6 +81,7 @@ function dessinerCiel() {
     s += `<circle class="respire" cx="${px}" cy="${py}" r="9" fill="#FFFFFF" ${rythme(5 + r() * 5, 0.14)}/><circle cx="${px}" cy="${py}" r="3.2" fill="#FFFFFF"/>`;
   }
   s += `</g>`;
+  s += planetes(); // planetes.js
   svg.innerHTML = s;
 }
 
@@ -498,6 +499,7 @@ async function chargerPlans() {
 
 async function demarrer() {
   dessinerCiel();
+  animerPlanetes(); // n'attend pas : la rotation démarre quand ses textures sont chargées
   // les stations se construisent à partir de leur plan : il faut les plans d'abord
   await chargerPlans();
   DESSINS = { A: stationA(PLANS.A), B: stationB(PLANS.B), C: stationC(PLANS.C) };

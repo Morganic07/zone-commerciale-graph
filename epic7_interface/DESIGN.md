@@ -95,6 +95,24 @@ bleue diffuse dont la luminosité varie, des halos violets qui respirent, des é
 chacun à son rythme. Pas de halo derrière les stations. Rien ne bouge si le système demande de
 réduire les animations.
 
+Deux planètes illustrées (`maquette/ciel/`, fond noir retiré) font partie du ciel, peintes par-dessus
+les étoiles :
+- une grande, proche, coupée par le coin bas gauche de l'écran, comme un horizon ; une petite,
+  lointaine, dans le vide à droite, entre la station B et le bord. Au cadrage d'origine, aucune ne
+  passe derrière une station ni sous un bandeau (le ciel ne suit ni le zoom ni le déplacement : une
+  station déplacée passe devant elles) ;
+- leurs couleurs d'origine ne sont pas gardées : un filtre SVG les repeint en bichromie dans une gamme
+  de `MAT` (bleu-violet de la coque pour la grande, violet et rose-violet du décor pour la petite),
+  mêlée au bleu nuit selon la distance (voile de 32 % et 45 %). Jamais de cyan ni d'orange ;
+- lumière venant du haut à gauche, comme les stations : un dégradé nuit assombrit le côté opposé,
+  une atmosphère violette très douce les détache du fond ;
+- elles dérivent plus lentement que les étoiles (la lointaine presque pas), et s'arrêtent avec le reste
+  du ciel si le système demande de réduire les animations ;
+- leur surface tourne très légèrement (`planetes.js`, WebGL) : elle oscille de ± 18° (la grande, aller-retour
+  en 48 s) et ± 20° (la petite, 70 s), avec le bombé d'une sphère ; l'ombre en croissant et l'atmosphère
+  restent fixes. Une oscillation et non un tour complet : l'illustration n'a qu'une face. Sans WebGL,
+  la planète reste l'image fixe ; en mouvement réduit, la surface est dessinée au repos.
+
 ## 8. Simulation et incendie (décisions du 2026-12-10)
 
 - **Occupation** (5 niveaux de τ, `palette.py`) : échelle propre à la charte, du cyan pâle (vide) au
