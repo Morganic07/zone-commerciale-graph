@@ -51,7 +51,9 @@ ESSAIS = 20  # nombre d'essais de chaque scénario d'incendie
 REMPLISSAGE = 600  # pas joués avant d'allumer le feu (10 minutes)
 AFFLUENCE_DU_FEU = 60  # arrivées par minute pendant le remplissage
 PART_PMR = 0.1  # part de visiteurs en fauteuil roulant
-COULEURS_DES_NIVEAUX = ["#1A9641", "#A6D96A", "#FDAE61", "#F46D43", "#D73027"]
+# Les couleurs des cinq niveaux d'occupation, celles de l'interface (COULEUR_NIVEAU, scene.js) :
+# du cyan pâle (vide) au jaune (plein) ; l'orange et le rouge y sont réservés au feu.
+COULEURS_DES_NIVEAUX = ["#5DFFF1", "#8CF3D2", "#B5E5A9", "#D6D485", "#EBC166"]
 
 
 # Lecture des réglages
@@ -613,7 +615,7 @@ def figure_du_reseau(nom, reseau):
         bombe = courbes[(tunnel.source, tunnel.cible)]
         if tunnel.source == "B:B6":
             chemin = f"M{x1},{y1} C{x1 + 40},{y1} {x2 + 40},{y2} {x2},{y2}"
-            tx, ty = x1 + 36, (y1 + y2) / 2
+            tx, ty = x1 + 20, (y1 + y2) / 2 + 4
         elif tunnel.source == "A:A1":
             chemin = f"M{x1},{y1} C{x1 - 30},{y1 + 150} {x2 - 60},{y2 + 60} {x2},{y2}"
             tx, ty = 170, 312
@@ -622,7 +624,8 @@ def figure_du_reseau(nom, reseau):
             chemin = f"M{x1},{y1} Q{mx},{my} {x2},{y2}"
             tx, ty = mx, my - 6
         morceaux.append(f'<path d="{chemin}" fill="none" stroke="#3949ab" stroke-width="3"/>')
-        morceaux.append(f'<text x="{tx:.0f}" y="{ty:.0f}" text-anchor="middle" '
+        ancrage = "end" if tunnel.source == "B:B6" else "middle"
+        morceaux.append(f'<text x="{tx:.0f}" y="{ty:.0f}" text-anchor="{ancrage}" '
                         f'font-size="12" fill="#1a237e">{tunnel.longueur:g} m, '
                         f'{tunnel.capacite_max:g} pers./s</text>')
     for identifiant, (x, y) in sas.items():
@@ -645,17 +648,15 @@ def figure_de_la_palette(nom):
     for numero, couleur in enumerate(COULEURS_DES_NIVEAUX):
         x = 20 + numero * 120
         morceaux.append(f'<rect x="{x}" y="14" width="120" height="34" fill="{couleur}"/>')
-        texte_clair = numero in (0, 4)
         morceaux.append(f'<text x="{x + 60}" y="36" text-anchor="middle" font-weight="bold" '
-                        f'fill="{"white" if texte_clair else "#111"}">niveau {numero + 1}'
-                        f'</text>')
+                        f'fill="#111">niveau {numero + 1}</text>')
     for numero, borne in enumerate(bornes):
         x = 20 + numero * 120
         morceaux.append(f'<line x1="{x}" y1="48" x2="{x}" y2="56" stroke="#333"/>')
         morceaux.append(f'<text x="{x}" y="70" text-anchor="middle">τ = {borne}</text>')
     morceaux.append('<text x="320" y="86" text-anchor="middle" font-size="12" fill="#333">'
-                    'vert (consigne : τ &lt; 0,4) · orange (0,4 ≤ τ &lt; 0,8) · '
-                    'rouge (τ ≥ 0,8)</text>')
+                    'consigne : vert = niveaux 1–2 (τ &lt; 0,4) · orange = niveaux 3–4 '
+                    '(0,4 ≤ τ &lt; 0,8) · rouge = niveau 5 (τ ≥ 0,8)</text>')
     morceaux.append("</svg>")
     (FIGURES / nom).write_text("\n".join(morceaux), encoding="utf-8")
 

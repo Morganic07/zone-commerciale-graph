@@ -1,13 +1,12 @@
 ---
-auteurs: <mark>[NOMS ET PRÉNOMS DES MEMBRES DU GROUPE]</mark>
+auteurs: ATMANI Rania<br>ABBADI Cheïma<br>PINA Morgane
 cours: Théorie des graphes
-numero_du_cours: <mark>[NUMÉRO DU COURS]</mark>
 titre: Modélisation et simulation d'un réseau de stations spatiales
 sous_titre: Graphes, flux de personnes et évacuation en cas d'incendie
-professeur: <mark>[NOM DE L'ENSEIGNANTE]</mark>
-departement: <mark>[DÉPARTEMENT]</mark>
-etablissement: <mark>[ÉTABLISSEMENT]</mark>
-date: <mark>[DATE DE REMISE]</mark>
+formation: Double diplôme ingénieur informatique / designer
+annee: 4e année
+etablissement: CY École de Design / CY Tech
+date: 09/12/2026
 ---
 
 ## Résumé
@@ -25,6 +24,8 @@ Le moteur, écrit en Python sans bibliothèque de graphes, comprend :
 Une interface web affiche l'état du réseau en temps simulé.
 
 Les résultats sont mesurés sur 20 essais par scénario. Un feu dans le carrefour central A8 de la station A piège en moyenne 29 % des occupants présents à l'alarme ; un feu dans le carrefour A2, près d'un sas, en piège 12 %. Ces deux taux sont obtenus avec nos réglages, ceux qui produisent l'embrasement le plus rapide que nous jugeons plausible. Dans les deux cas, l'évacuation dure entre une et deux minutes. Les effets mesurés de la fumée et d'un retard de détection répondent aux trois questions de modélisation de la consigne.
+
+Enfin, le graphe des propriétés est étudié sur une flotte de douze stations. Il a deux composantes connexes, trois stations et sept propriétaires y sont des points d'articulation, et le graphe orienté du contrôle majoritaire a trois cycles de contrôle croisé et une chaîne de contrôle de longueur 3.
 
 ## 1. Introduction
 
@@ -47,7 +48,7 @@ Le code, les données, ce rapport et les scripts qui produisent ses chiffres et 
 
 ### 1.3 Organisation du rapport
 
-La partie 2 présente la transposition du sujet et la modélisation (formats, plans, valeurs physiques). La partie 3 décrit le modèle de flux et la palette d'occupation. La partie 4 est consacrée aux itinéraires et à leurs algorithmes, la partie 5 à l'incendie et aux réponses aux questions de la consigne. La partie 6 est réservée au graphe des propriétés. La partie 7 présente l'interface, la partie 8 la validation, la partie 9 les limites du travail.
+La partie 2 présente la transposition du sujet et la modélisation (formats, plans, valeurs physiques). La partie 3 décrit le modèle de flux et la palette d'occupation. La partie 4 est consacrée aux itinéraires et à leurs algorithmes, la partie 5 à l'incendie et aux réponses aux questions de la consigne. La partie 6 répond aux quatre questions sur le graphe des propriétés. La partie 7 présente l'interface. La partie 8 conclut, et la partie 9 discute les limites du travail et ses prolongements possibles.
 
 ## 2. Transposition du sujet et modélisation
 
@@ -239,26 +240,25 @@ La contrainte de débit garantit τ<sub>e</sub> ≤ 1.
 
 **Une palette à cinq niveaux** (figure 5). La consigne demande une palette « graduelle » pour les connexions, et propose trois couleurs aux seuils 0,4 et 0,8 pour les nœuds. Nous employons partout cinq niveaux, aux bornes 0,2 / 0,4 / 0,6 / 0,8 ; une borne appartient au niveau du dessus. Ce choix se justifie de quatre façons :
 
-- **Compatibilité avec la consigne.** Les seuils de la consigne tombent sur des bornes. Les niveaux 1–2 sont verts, 3–4 orange et 5 rouge : on retrouve exactement la lecture vert / orange / rouge imposée.
+- **Compatibilité avec la consigne.** Les seuils de la consigne tombent sur des bornes. Les niveaux 1–2 correspondent au vert, 3–4 à l'orange et 5 au rouge : on retrouve exactement les trois classes imposées.
 - **Sens physique.** Comme `c_v` correspond à 4 personnes par m², un taux τ correspond à une densité de 4τ personnes par m² :
   - τ = 0,2 : 0,8 pers./m², une circulation libre ;
   - τ = 0,4 : 1,6 pers./m², une marche déjà gênée ;
   - τ = 0,6 : 2,4 pers./m², une marche contrainte, au-delà des 2 pers./m² que les niveaux de service piétons de Fruin (1971) placent à la limite de la marche normale ;
   - τ = 0,8 : 3,2 pers./m², une foule proche du plafond de sécurité.
 - **Résolution.** Les deux niveaux intermédiaires séparent « gêné » de « contraint » : c'est là que se forment les files, et donc que la décision d'un routage « moins encombré » importe.
-- **Palette divergente.** Elle va du vert `#1A9641` au rouge `#D73027`, en passant par `#A6D96A`, `#FDAE61` et `#F46D43`. Elle provient de la famille ColorBrewer « RdYlGn » (Brewer, 2003).
+- **Palette séquentielle, sans rouge.** Elle va du cyan pâle `#5DFFF1` (vide) au jaune `#EBC166` (plein), en passant par `#8CF3D2`, `#B5E5A9` et `#D6D485`. C'est un écart assumé aux couleurs de la consigne : dans l'interface, l'orange et le rouge sont réservés au feu et à l'alarme. Un nœud rouge doit vouloir dire « danger », pas « plein ». Une échelle séquentielle, qui monte d'une teinte froide vers une teinte chaude, se lit dans l'ordre sans légende.
 
-![Palette d'occupation à cinq niveaux et sa correspondance avec les trois couleurs de la consigne.](figures/palette.svg 80%)
+![Palette d'occupation à cinq niveaux, celle de l'interface, et sa correspondance avec les trois classes de couleur de la consigne.](figures/palette.svg 80%)
 
-**Une arête avec une file d'attente passe au niveau 5.** C'est un écart assumé à la consigne. τ<sub>e</sub> mesure un débit d'entrée : quand le nœud d'arrivée est plein, plus personne n'entre dans l'arête. τ<sub>e</sub> tombe alors à 0, et l'arête paraîtrait verte alors que des personnes y attendent. Dès qu'une personne attend au bout d'une arête, celle-ci passe donc au niveau 5. Le τ<sub>e</sub> de la consigne reste affiché dans l'infobulle, et la longueur de la file est écrite à part.
+**Une arête avec une file d'attente passe au niveau 5.** C'est un écart assumé à la consigne. τ<sub>e</sub> mesure un débit d'entrée : quand le nœud d'arrivée est plein, plus personne n'entre dans l'arête. τ<sub>e</sub> tombe alors à 0, et l'arête paraîtrait vide alors que des personnes y attendent. Dès qu'une personne attend au bout d'une arête, celle-ci passe donc au niveau 5. Le nombre total de personnes en attente est donné à part, dans le détail du pas (« En attente d'une place »).
 
 **L'information ne passe jamais par la seule couleur.** Le vert du niveau 1 et le rouge du niveau 5 ont une luminance voisine, et se confondent pour une personne qui ne distingue pas le rouge du vert. L'interface double donc la couleur par d'autres repères :
 
-- chaque pièce se remplit jusqu'à une hauteur proportionnelle à τ ;
-- elle affiche « présents / capacité » ;
-- un nœud plein porte un anneau ;
-- l'infobulle donne τ et le niveau ;
-- la fumée et le blocage passent par d'autres canaux : voile, hachures, pictogrammes, écoutilles fermées.
+- un nœud plein (niveau 5) est cerclé d'un anneau jaune ;
+- le panneau de chaque station donne ses présents sur sa capacité, et une barre par module dont la hauteur suit τ ;
+- l'infobulle d'un nœud donne ses présents, τ et le niveau ;
+- la fumée et le blocage passent par d'autres canaux : bouffées et voile de fumée, nuage, hachures, badge rouge, écoutilles fermées, arête en tirets.
 
 ### 3.5 Validation du modèle de flux
 
@@ -542,11 +542,106 @@ La durée diminue quand δ augmente. Ce n'est pas un gain : les personnes piég�
 
 ## 6. Graphe des propriétés
 
-<!-- Partie à rédiger avec l'epic 8 : jeu de données proprietaires.json (8.1), puis
-     Q1 connexité (8.2), Q2 clique et borne (8.3), Q3 points d'articulation (8.4),
-     Q4 graphe orienté et graphe réduit (8.5). -->
+La partie 4 de la consigne pose des questions de théorie des graphes sur la relation de propriété R ⊆ P × C entre propriétaires et stations. Nous y répondons par écrit, avec des démonstrations appuyées sur les données. Chaque réponse est vérifiée sur le fichier par un petit script (`epic8_proprietes/analyse.py`, qui s'appuie sur NetworkX). Ce script ne fait partie ni du moteur ni de l'application : il ne livre aucun algorithme, il contrôle ce que nous affirmons et dessine les figures de cette partie.
 
-> Cette partie sera complétée avec l'epic 8 : construction du fichier `proprietaires.json`, puis une réponse par question de la section 4 de la consigne (connexité de G<sub>P</sub>, cliques et borne sur le nombre d'arêtes, points d'articulation, graphe orienté G⃗<sub>P</sub> et son graphe réduit).
+### 6.1 Les données
+
+**Le fichier `proprietaires.json` est écrit par le groupe**, à la demande de l'enseignante. Avec nos trois seules stations, G<sub>P</sub> n'aurait que trois sommets : connexité, cliques et articulations y seraient triviales. Le fichier décrit donc une flotte de douze stations en orbite, nommées de A à L, dont les trois stations simulées A, B et C. Elles appartiennent à douze propriétaires : sept agences spatiales et cinq opérateurs privés. Les parts sont fictives ; elles ont été choisies pour que chaque question ait une réponse non triviale. Les parts de chaque station font 100 %, et le script le vérifie. « Majoritaire » veut dire strictement plus de 50 %.
+
+| Station | Propriétaires (parts) | Majoritaire |
+|---|---|---|
+| A | NASA 55 %, ESA 25 %, CSA 20 % | NASA |
+| B | ESA 60 %, JAXA 25 %, NASA 15 % | ESA |
+| C | JAXA 65 %, ESA 35 % | JAXA |
+| D | Orbitis 70 %, NASA 30 % | Orbitis |
+| E | Kosmotel 60 %, Orbitis 40 % | Kosmotel |
+| F | NovaDock 70 %, Kosmotel 15 %, Roscosmos 15 % | NovaDock |
+| G | Roscosmos 75 %, ISRO 25 % | Roscosmos |
+| H | ISRO 55 %, Roscosmos 45 % | ISRO |
+| I | ISRO 100 % | ISRO |
+| J | Helios Orbital 60 %, JAXA 40 % | Helios Orbital |
+| K | CNSA 100 % | CNSA |
+| L | CNSA 65 %, Sinorbit 35 % | CNSA |
+
+Table : Tableau 12 — Le jeu de données `proprietaires.json` (Orbitis, Kosmotel, NovaDock, Helios Orbital et Sinorbit sont des opérateurs privés fictifs).
+
+### 6.2 Q1 — G<sub>P</sub> est-il connexe ?
+
+G<sub>P</sub> a 12 sommets et 15 arêtes (figure 10). **Il n'est pas connexe : il a deux composantes connexes**, {A, B, C, D, E, F, G, H, I, J} et {K, L}.
+
+- **{K, L} est séparée du reste.** Une arête qui en sortirait relierait K ou L à une autre station par un propriétaire commun. Or les propriétaires de K et L (CNSA et Sinorbit) ne détiennent aucune autre station. Aucune arête ne sort donc de {K, L}.
+- **Les dix autres stations sont reliées.** Il suffit d'exhiber un chemin qui les passe toutes : J – B (JAXA), B – A (NASA ou ESA), A – C (ESA), A – D (NASA), D – E (Orbitis), E – F (Kosmotel), F – G (Roscosmos), G – H et G – I (ISRO).
+
+Les stations K et L forment ainsi un bloc de propriété autonome : aucune décision de leurs propriétaires ne touche le reste de la flotte, et inversement.
+
+![Le graphe des propriétés G<sub>P</sub> : une arête entre deux stations qui ont au moins un propriétaire commun. Les stations cerclées deux fois sont des points d'articulation (§ 6.4).](figures/gp.svg 80%)
+
+### 6.3 Q2 — Les stations d'un même propriétaire forment une clique
+
+**Propriété.** Pour un propriétaire p, notons S<sub>p</sub> = { c ∈ C : (p, c) ∈ R } son portefeuille et k<sub>p</sub> = |S<sub>p</sub>| sa taille. Alors S<sub>p</sub> est une clique de G<sub>P</sub>.
+
+**Démonstration.** Soient c<sub>1</sub> ≠ c<sub>2</sub> deux stations de S<sub>p</sub>. Par définition du portefeuille, (p, c<sub>1</sub>) ∈ R et (p, c<sub>2</sub>) ∈ R. La définition de E<sub>P</sub> est alors satisfaite avec ce même p, donc {c<sub>1</sub>, c<sub>2</sub>} ∈ E<sub>P</sub>. Deux sommets distincts quelconques de S<sub>p</sub> sont adjacents : S<sub>p</sub> induit le graphe complet K<sub>k<sub>p</sub></sub>, qui a C(k<sub>p</sub>, 2) = k<sub>p</sub>(k<sub>p</sub> − 1)/2 arêtes. ∎
+
+**Borne sur le nombre d'arêtes.** Toute arête de G<sub>P</sub> vient d'au moins un propriétaire commun à ses deux extrémités : elle appartient à la clique de ce propriétaire. E<sub>P</sub> est donc la réunion des arêtes des cliques S<sub>p</sub>, et le cardinal d'une réunion est au plus la somme des cardinaux :
+
+$$ |E<sub>P</sub>| ≤ Σ<sub>p ∈ P</sub> C(k<sub>p</sub>, 2) = Σ<sub>p ∈ P</sub> k<sub>p</sub>(k<sub>p</sub> − 1)/2 $$
+
+C'est une inégalité et non une égalité : **une arête est comptée une fois par propriétaire qui la produit.** Deux propriétaires qui ont deux stations en commun produisent la même arête, que la somme compte deux fois. Plus précisément, si m<sub>e</sub> est le nombre de propriétaires communs aux deux extrémités de l'arête e, alors |E<sub>P</sub>| = Σ<sub>p</sub> C(k<sub>p</sub>, 2) − Σ<sub>e</sub> (m<sub>e</sub> − 1). L'égalité a lieu exactement quand deux propriétaires distincts n'ont jamais plus d'une station en commun. Par ailleurs, |E<sub>P</sub>| est au moins le plus grand des C(k<sub>p</sub>, 2), puisque chaque clique est contenue dans G<sub>P</sub>.
+
+**Application au fichier.** Cinq propriétaires détiennent trois stations (NASA, ESA, JAXA, Roscosmos, ISRO), trois en détiennent deux (Orbitis, Kosmotel, CNSA) et quatre une seule (CSA, NovaDock, Helios Orbital, Sinorbit), qui ne produisent aucune arête. La borne vaut 5 × 3 + 3 × 1 = 18. G<sub>P</sub> a 15 arêtes : l'écart de 3 correspond exactement aux trois arêtes produites par deux propriétaires, A – B (NASA et ESA), B – C (ESA et JAXA) et G – H (Roscosmos et ISRO).
+
+### 6.4 Q3 — Points d'articulation
+
+Un point d'articulation est un sommet dont la suppression augmente le nombre de composantes connexes. Ils se trouvent tous par un seul parcours en profondeur, en O(V + E) (Hopcroft et Tarjan, 1973).
+
+**Les stations articulation de G<sub>P</sub> sont D, E et F** (figure 10). La grande composante est en effet une chaîne de blocs : {A, B, C, J} – D – E – F – {G, H, I}. Chacune de ces trois stations est le seul lien entre ce qui la précède et ce qui la suit.
+
+| Station | Ce que sa disparition sépare | Interprétation |
+|---|---|---|
+| D | {A, B, C, J} et {E, F, G, H, I} | seule station qui relie le bloc {A, B, C, J} au reste : NASA y côtoie Orbitis |
+| E | {A, B, C, D, J} et {F, G, H, I} | seul lien entre Orbitis et Kosmotel |
+| F | {A, B, C, D, E, J} et {G, H, I} | seule station partagée entre Kosmotel et Roscosmos : sans elle, le bloc russo-indien est isolé |
+
+Table : Tableau 13 — Stations articulation de G<sub>P</sub>.
+
+**Les propriétaires articulation se cherchent dans un autre graphe.** La disparition d'un propriétaire ne retire aucun sommet de G<sub>P</sub> : elle retire les arêtes de sa clique, sauf celles qu'un autre propriétaire produit aussi. Elle ne se lit donc pas comme une suppression de sommet dans G<sub>P</sub>. Nous la lisons dans le graphe biparti B = (P ∪ C, R), qui relie chaque propriétaire aux stations dont il détient une part. Un propriétaire est articulation s'il est un point d'articulation de B. Sept propriétaires le sont :
+
+| Propriétaire | Ce que sa disparition sépare | Interprétation |
+|---|---|---|
+| NASA | {A, B, C, J} et {D, …, I} | sa part de D est le seul lien entre le bloc {A, B, C, J} et le reste |
+| Orbitis | {A, …, D, J} et {E, …, I} | il porte seul le lien D – E |
+| Kosmotel | {A, …, E, J} et {F, …, I} | il porte seul le lien E – F |
+| Roscosmos | {A, …, F, J} et {G, H, I} | sa part de F est le seul lien du bloc russo-indien avec le reste |
+| JAXA | J du reste | sa part de J est le seul lien de J ; Helios Orbital resterait seul propriétaire de J |
+| ISRO | I du reste | seul propriétaire de I : la station n'aurait plus de propriétaire |
+| CNSA | K de L | seul propriétaire de K ; L ne garderait que Sinorbit |
+
+Table : Tableau 14 — Propriétaires articulation, dans le graphe biparti propriétaires–stations.
+
+Ces articulations sont les points fragiles du réseau de propriété : le retrait d'un seul acteur ou la fermeture d'une seule station coupe la flotte en blocs qui n'ont plus aucun propriétaire en commun.
+
+### 6.5 Q4 — Le graphe orienté G⃗<sub>P</sub> et son graphe réduit
+
+**Construction.** Il y a un arc c<sub>1</sub> → c<sub>2</sub> si le propriétaire majoritaire de c<sub>1</sub> détient une part de c<sub>2</sub>, avec c<sub>1</sub> ≠ c<sub>2</sub>. Dans notre fichier, chaque station a un propriétaire majoritaire (tableau 12). G⃗<sub>P</sub> a 16 arcs (figure 11). Chaque arc suit une arête de G<sub>P</sub>, mais toutes les arêtes ne donnent pas d'arc : A et C partagent ESA, qui n'est majoritaire ni de A ni de C, et il n'y a donc aucun arc entre elles.
+
+![Le graphe orienté G⃗<sub>P</sub> : un arc c<sub>1</sub> → c<sub>2</sub> quand le propriétaire majoritaire de c<sub>1</sub> détient une part de c<sub>2</sub>. Les cadres en tirets entourent les composantes fortement connexes de plus d'une station.](figures/gp_oriente.svg 80%)
+
+**Composantes fortement connexes.** Elles se calculent en O(V + E) par l'algorithme de Tarjan (1972). Il y en a sept :
+
+- **{A, B, C}** : un contrôle croisé entre agences. NASA, majoritaire de A, détient une part de B (A → B), et ESA, majoritaire de B, détient une part de A (B → A) ; de même B → C (ESA) et C → B (JAXA).
+- **{G, H, I}** : Roscosmos, majoritaire de G, détient une part de H (G → H) ; ISRO, majoritaire de H et de I, détient des parts de G, H et I (H → G, H → I, I → G, I → H).
+- **{K, L}** : CNSA est majoritaire des deux (K → L, L → K).
+- **{D}, {E}, {F} et {J}**, chacune seule.
+
+**Le graphe réduit** contracte chaque composante en un sommet (figure 12). Il a 7 sommets et 5 arcs : {A, B, C} → D, {A, B, C} → J, D → E, E → F et {G, H, I} → F ; {K, L} est isolé.
+
+**Il est acyclique, et il l'est toujours.** Supposons un cycle K<sub>1</sub> → K<sub>2</sub> → … → K<sub>r</sub> → K<sub>1</sub> entre composantes distinctes. Chaque sommet de K<sub>1</sub> atteindrait alors chaque sommet de K<sub>2</sub>, en passant par l'arc qui les relie, et réciproquement en faisant le tour du cycle. K<sub>1</sub> et K<sub>2</sub> seraient dans la même composante fortement connexe, ce qui contredit leur maximalité. Le graphe réduit de tout graphe orienté est donc acyclique ; le script le confirme sur nos données. La question porte alors sur sa structure.
+
+![Le graphe réduit de G⃗<sub>P</sub> : une composante fortement connexe par sommet. La ligne du haut est la plus longue chaîne de contrôle.](figures/gp_reduit.svg 80%)
+
+- **Sources** (aucun arc entrant) : {A, B, C}, {G, H, I} et {K, L}. Ce sont les pôles de contrôle : aucune station extérieure n'a un majoritaire qui détienne une part chez eux.
+- **Puits** (aucun arc sortant) : {F}, {J} et {K, L}. Leurs majoritaires, NovaDock et Helios Orbital, ne détiennent rien d'autre : ces stations subissent une influence sans en exercer. {K, L}, à la fois source et puits, est un bloc autonome.
+- **Chaînes de contrôle.** La plus longue se trouve par un plus long chemin dans l'ordre topologique, en O(V + E). C'est {A, B, C} → D → E → F, de longueur 3. NASA, majoritaire de A, a une part de D ; Orbitis, majoritaire de D, a une part de E ; Kosmotel, majoritaire de E, a une part de F. L'influence descend du bloc des agences vers les opérateurs privés. La station F est au carrefour de deux chaînes, puisque {G, H, I} y arrive aussi par la part de Roscosmos.
 
 ## 7. L'interface graphique
 
@@ -558,33 +653,32 @@ L'application a trois couches, dépendantes dans un seul sens :
 - **le serveur** (FastAPI), qui expose le moteur par quelques routes JSON : réseau, itinéraires, évacuation, création de la simulation, pas de temps, affluence, feu ;
 - **la page web**, qui affiche l'état.
 
-C'est la page qui pilote l'horloge : elle demande un pas au serveur à la vitesse choisie, de 1 à 20 pas par seconde. La pause consiste à ne plus en demander, le pas à pas à en demander un seul. Le « temps réel » de la consigne est donc un temps simulé, avancé automatiquement ou pas à pas, avec une vitesse réglable. L'application se lance en une commande (`python -m serveur`) et fonctionne hors ligne. Toutes ses ressources sont copiées dans le dépôt : Cytoscape.js pour les zones cliquables du graphe, la police Nunito sous licence OFL.
+C'est la page qui pilote l'horloge : elle demande un pas au serveur à la vitesse choisie, de 1 à 20 pas par seconde. La pause consiste à ne plus en demander, le pas à pas à en demander un seul. Le « temps réel » de la consigne est donc un temps simulé, avancé automatiquement ou pas à pas, avec une vitesse réglable. L'application se lance en une commande (`python -m serveur`) et fonctionne hors ligne. La page est écrite en JavaScript, sans bibliothèque ni étape de construction : tout est dessiné en SVG, par une petite projection isométrique écrite pour le projet. Sa seule ressource externe, la police Saira (licence OFL), est copiée dans le dépôt.
 
 ### 7.2 Ce que montre l'interface
 
-Le plan occupe tout l'écran (figures 10 et 11). Chaque station est dessinée de l'intérieur, à partir des données :
+**Les stations.** Les trois stations sont dessinées en illustration isométrique (figure 13). Chaque illustration est faite à la main, mais elle suit le graphe : chaque nœud est placé à partir de ses coordonnées sur le plan, et chaque passage dessiné (tube, porte, trappe) correspond à une arête. Les tunnels sont des gaines annelées entre les sas. On peut glisser une station pour la déplacer, et cliquer sur son nom pour ouvrir son panneau : ses présents sur sa capacité, et une barre par module dont la hauteur suit τ.
 
-- la surface d'une pièce est proportionnelle à sa capacité ;
-- la largeur d'un couloir vaut sa capacité divisée par 1,37 pers./(m·s) ;
-- un passage non PMR porte une échelle ;
-- les tunnels sont des tubes entre les sas.
+**La coupe et le graphe.** En zoomant, la coque d'une station s'efface progressivement et laisse voir l'intérieur, avec le graphe par-dessus : arêtes en trait cyan, en pointillés si elles sont interdites aux fauteuils, carrefours et modules en disques, sas en losanges. Le bouton « Graphe » ouvre toutes les stations d'un coup. En simulation, chaque nœud et chaque arête prend la couleur de son niveau d'occupation (§ 3.4), et un nœud plein est cerclé de jaune. L'infobulle d'un nœud donne ses données, ses présents, τ, son niveau, sa fumée et son statut connu.
 
-Les visiteurs sont des astronautes, ceux en fauteuil sont dessinés comme tels. Chaque pièce se remplit d'une couleur qui monte avec son taux d'occupation, à cinq niveaux, et affiche « présents / capacité ». Une rangée d'indicateurs donne en permanence les présents, l'occupation maximale, les sauvés, les piégés et la durée de l'évacuation. Une courbe montre les personnes encore à bord.
+**Les visiteurs** sont des astronautes ; ceux en fauteuil roulant sont dessinés assis dans leur fauteuil, une autre silhouette et pas seulement une autre couleur. Dans les tunnels, ils circulent sur une lueur cyan, visible même de loin ; dans les stations, on les voit en coupe.
 
-Pendant un incendie, l'interface montre :
+**Les indicateurs.** Une barre donne en permanence les présents, les sauvés, les piégés et la durée de l'évacuation. La courbe des personnes encore à bord et le détail du dernier pas (arrivés, repartis, en visite, en marche, en attente) sont repliés derrière le bouton « Courbe », qui en montre une miniature. L'indicateur « occupation maximale » a été retiré de la barre : l'occupation se lit nœud par nœud sur le graphe, et module par module dans le panneau de chaque station. Les outils des algorithmes (navigation, trois critères d'itinéraire, évacuation) et les paramètres de l'incendie (α, θ₁, θ₂, δ) sont rangés dans des tiroirs ; leurs résultats se dessinent sur le graphe.
 
-- la fumée, qui suit `niveau_fumee` et s'écoule des nœuds les plus enfumés vers les moins enfumés ;
+Pendant un incendie, l'interface montre (figure 14) :
+
+- la fumée, en bouffées qui suivent `niveau_fumee` et s'écoulent le long des arêtes, des nœuds les plus enfumés vers les moins enfumés ;
 - le nœud en feu, marqué de flammes ;
-- l'alarme, signalée par des gyrophares et le contour rouge de la station ;
-- les nœuds enfumés, marqués d'un pictogramme ;
-- les éléments bloqués, signalés par des hachures et des écoutilles fermées ;
-- les chemins d'évacuation, indiqués par des chevrons.
+- l'alarme, signalée par une lumière rouge derrière la station, un liseré rouge autour d'elle et des gyrophares sur ses carrefours ;
+- les nœuds enfumés, marqués d'un nuage ;
+- les éléments bloqués : un nœud hachuré de jaune avec un badge rouge, une arête en tirets fermée par une écoutille à chaque bout ;
+- les personnes qui évacuent, signalées par une flèche cyan au-dessus de la tête, tournée vers où elles vont.
 
-Le mobilier des pièces est purement décoratif : il est tiré de l'identifiant du nœud et ne doit pas être lu comme une donnée.
+Le mobilier des pièces et le fond (ciel étoilé, planètes, météorite, étoiles filantes) sont purement décoratifs et ne doivent pas être lus comme des données.
 
-![Vue d'ensemble du réseau après 500 s à 60 arrivées par minute. Chaque pièce affiche « présents / capacité » ; les modules pleins (8/8, 13/13) sont au niveau 5.](figures/ensemble.png 100%)
+![Vue d'ensemble du réseau après 500 s à 60 arrivées par minute, en mode graphe. Chaque nœud et chaque arête a la couleur de son niveau d'occupation ; le panneau de la station A donne ses présents et l'occupation de chaque module ; la courbe « Encore à bord » est ouverte.](figures/ensemble.png 100%)
 
-![Station A, 70 s après un feu allumé en A2 près du sas A1 : flammes et hachures sur A2 (bloqué), pictogrammes de fumée, chevrons d'évacuation vers A12, contour d'alarme. Les visiteurs des autres stations repartent par les tunnels.](figures/feu-A2.png 100%)
+![Station A en coupe, 70 s après un feu allumé en A2 près du sas A1 : flammes sur A2, fumée qui s'écoule le long des arêtes, badges rouges sur les éléments bloqués, liseré rouge et gyrophares de l'alarme. Les occupants évacuent vers le sas A12 (flèches cyan) et repartent par les tunnels.](figures/feu-A2.png 100%)
 
 ### 7.3 Accessibilité et performances
 
@@ -592,55 +686,12 @@ L'interface vise les critères suivants :
 
 - le contraste AA ;
 - des repères redondants, puisque la couleur ne porte jamais seule une information (§ 3.4) ;
-- un focus visible et une utilisation complète au clavier : Espace pour la lecture, R pour recommencer, F pour allumer un feu, 1 à 3 pour entrer dans une station, Échap pour la vue d'ensemble ;
-- le respect de la préférence « réduire les animations », qui fige la fumée et les mouvements de caméra.
+- un focus visible et une utilisation au clavier : la touche Tab parcourt les commandes et les stations, Entrée ouvre le panneau d'une station, les flèches déplacent la station choisie, Échap referme le tiroir ouvert ; le zoom se fait à la molette ou au pavé tactile, et le bouton « Graphe » donne la vue en coupe sans zoomer ;
+- le respect de la préférence « réduire les animations » : le ciel et les planètes restent immobiles, la météorite et les étoiles filantes disparaissent, la fumée et les flammes sont figées, et les astronautes gardent la pose à l'arrêt.
 
-Le dessin est réparti sur plusieurs calques. Le décor fixe, avec les coques, les pièces et les couloirs, n'est redessiné que lorsque la vue change. Les visiteurs sont tirés d'images préparées à l'avance, et le nombre de bouffées de fumée s'adapte au temps de dessin. Nous n'avons mesuré les performances que dans un navigateur sans carte graphique : environ 19 ms par image avec 265 visiteurs, et jusqu'à 31 ms pendant un incendie avec 380 visiteurs. Ces valeurs sont en deçà des 60 images par seconde visées, qui restent à vérifier sur une machine ordinaire.
+La scène est un seul dessin SVG très détaillé : tout ce qui s'anime en continu oblige le navigateur à le repeindre. Deux choix en découlent. Les silhouettes des visiteurs sont dessinées une seule fois puis recopiées, et un astronaute change de pas à chaque pas de simulation plutôt que de bouger en continu. Les bouffées de fumée sont réutilisées d'une image à l'autre, et leur nombre maximal baisse tout seul quand les images ralentissent. Nous n'avons mesuré les performances que dans un navigateur sans carte graphique : 50 images par seconde pendant une simulation de 150 visiteurs (60 sans simulation), et environ 40 pendant un incendie, une fois le nombre de bouffées stabilisé. Les mêmes animations en continu faisaient tomber la simulation à 13 images par seconde.
 
-## 8. Tests et validation
-
-La validation repose sur trois ensembles complémentaires : des tests unitaires, des vérifications reproductibles et une démonstration complète.
-
-**Les tests unitaires** (pytest) portent sur l'incendie, la partie la plus délicate. Ils vérifient :
-
-- les trois premiers pas de diffusion sur un graphe de 4 nœuds, comparés à un calcul fait à la main ;
-- les propriétés de la fumée (jamais en baisse, au plus 100, confinée à sa station) ;
-- le changement de statut au pas exact du franchissement du seuil, et exactement δ pas plus tard sans capteur ;
-- la règle de la moitié, à 40 % et à 60 % de l'arête ;
-- la baisse de la vitesse et du débit avec la fumée ;
-- l'égalité sauvés + piégés = présents ;
-- l'arrêt de toute arrivée au sas bloqué.
-
-Les 9 tests passent, et l'analyse statique `ruff` ne signale rien.
-
-**Les vérifications du rapport** (`epic9_rapport/mesures.py`) rejouent les critères des epics précédents sur les données réelles :
-
-- les distances de Dijkstra et du Dijkstra multi-sources, comparées à `networkx` (§ 4.7) ;
-- la forte connexité des graphes de navigation, avec et sans fauteuil ;
-- les contraintes `o_v ≤ c_v` et `φ_e ≤ c_e·Δt` à chaque pas ;
-- l'absence d'agent PMR sur une arête non PMR ;
-- la conservation des visiteurs (§ 3.5) ;
-- la part de visiteurs en fauteuil, conforme au réglage : de 9 à 12 % observés pour 10 % demandés.
-
-Tous les chiffres et toutes les figures de ce rapport sont produits par ce script, à partir du moteur lui-même.
-
-**La démonstration** se joue en trois temps, jusqu'au bout et sans erreur dans la console du navigateur : une journée calme, l'affluence au maximum, puis un feu allumé près d'un sas.
-
-## 9. Limites et perspectives
-
-**Modèle de fumée.** La règle de la consigne ne fait qu'augmenter la fumée : elle finit à 100 partout où elle diffuse, sans extraction ni ventilation. Dans une station réelle, la fumée suit la circulation d'air forcée ; une diffusion orientée selon la ventilation serait une extension naturelle. Les coefficients α et s ont été réglés sur un ordre de grandeur, pas mesurés. Le facteur de ralentissement 1 − f/200 reste à confronter aux mesures de vitesse de marche dans la fumée publiées dans la littérature sur l'évacuation.
-
-**Définition d'un piégé.** Une personne est déclarée piégée dès que son nœud est bloqué (θ₂ = 60). Cette définition est prudente : dans la réalité, on traverse parfois une zone très enfumée pour atteindre une sortie proche. Les taux de piégés sont donc des majorants, à lire comme des comparaisons entre scénarios plutôt que comme des prévisions.
-
-**Taux d'occupation d'une arête.** τ<sub>e</sub> mesure un débit d'entrée : une arête saturée en aval paraît vide. Nous l'avons corrigé à l'affichage (niveau 5 dès qu'une file existe). Une mesure de densité sur l'arête (personnes présentes / longueur) serait plus fidèle, mais sortirait de la définition de la consigne.
-
-**Connaissance des occupants.** Le mode local (§ 5.6, Q3) n'est pas réalisé. Les évacués suivent le plus court chemin sans tenir compte de l'encombrement des sas ; un routage d'évacuation « moins encombré » répartirait mieux la charge entre les sorties.
-
-**Données.** La capacité des tunnels (8 pers./s) est une valeur de modélisation, sans source. La plupart des valeurs du *Green Guide* ont été relevées dans une source secondaire et restent à vérifier dans l'original.
-
-**Reproductibilité.** La simulation n'a pas de graine, par choix : deux exécutions diffèrent. Nos chiffres sont donc des moyennes sur 20 essais. Une graine réglable rendrait chaque essai rejouable à l'identique.
-
-## 10. Conclusion
+## 8. Conclusion
 
 Nous avons transposé le sujet de la zone commerciale en un réseau de trois stations spatiales, sans en perdre la structure. Chaque élément imposé garde son équivalent : macro-nœuds, zones de connexion, nœuds sources, format JSON, attributs des nœuds et des arêtes. Les algorithmes ont été écrits à la main et vérifiés contre une bibliothèque de référence :
 
@@ -653,19 +704,35 @@ La simulation multi-agents respecte à chaque pas les contraintes de capacité d
 
 Les expériences d'incendie montrent que la gravité d'un feu dépend avant tout de sa position dans le graphe. Un feu dans le carrefour de plus haut degré piège 2,5 fois plus de monde qu'un feu près d'un sas. Elles montrent aussi qu'un retard de détection de 30 s suffit à faire passer les pertes de presque rien à près de 20 %. La fumée, en ralentissant les occupants et en réduisant le débit des passages, allonge l'évacuation de 15 à 25 %. Ces résultats illustrent l'intérêt de la modélisation par les graphes pour la sécurité d'un bâtiment : elle désigne les nœuds critiques où placer en priorité capteurs, sorties et passages larges.
 
+Le graphe des propriétés applique les mêmes outils à un autre réseau, celui des propriétaires. Les cliques des portefeuilles donnent une borne sur le nombre d'arêtes, atteinte quand deux propriétaires n'ont jamais plus d'une station en commun. Les points d'articulation désignent les stations et les propriétaires dont le retrait couperait la flotte en blocs. Le graphe réduit du contrôle majoritaire, toujours acyclique, fait apparaître les pôles de contrôle et les chaînes par lesquelles l'influence se transmet.
+
+## 9. Limites et perspectives
+
+**Modèle de fumée.** La règle de la consigne ne fait qu'augmenter la fumée : elle finit à 100 partout où elle diffuse, sans extraction ni ventilation. Dans une station réelle, la fumée suit la circulation d'air forcée ; une diffusion orientée selon la ventilation serait une extension naturelle. Les coefficients α et s ont été réglés sur un ordre de grandeur, pas mesurés. Le facteur de ralentissement 1 − f/200 reste à confronter aux mesures de vitesse de marche dans la fumée publiées dans la littérature sur l'évacuation.
+
+**Définition d'un piégé.** Une personne est déclarée piégée dès que son nœud est bloqué (θ₂ = 60). Cette définition est prudente : dans la réalité, on traverse parfois une zone très enfumée pour atteindre une sortie proche. Les taux de piégés sont donc des majorants, à lire comme des comparaisons entre scénarios plutôt que comme des prévisions.
+
+**Taux d'occupation d'une arête.** τ<sub>e</sub> mesure un débit d'entrée : une arête saturée en aval paraît vide. Nous l'avons corrigé à l'affichage (niveau 5 dès qu'une file existe). Une mesure de densité sur l'arête (personnes présentes / longueur) serait plus fidèle, mais sortirait de la définition de la consigne.
+
+**Connaissance des occupants.** Le mode local (§ 5.6, Q3) n'est pas réalisé. Les évacués suivent le plus court chemin sans tenir compte de l'encombrement des sas ; un routage d'évacuation « moins encombré » répartirait mieux la charge entre les sorties.
+
+**Données.** La capacité des tunnels (8 pers./s) est une valeur de modélisation, sans source. La plupart des valeurs du *Green Guide* ont été relevées dans une source secondaire et restent à vérifier dans l'original. Les parts de `proprietaires.json` sont fictives : la partie 6 illustre des méthodes sur un jeu de données construit pour elles, elle ne décrit pas la propriété réelle de stations existantes.
+
+**Reproductibilité.** La simulation n'a pas de graine, par choix : deux exécutions diffèrent. Nos chiffres sont donc des moyennes sur 20 essais. Une graine réglable rendrait chaque essai rejouable à l'identique.
+
 ## Références
 
-- Brewer, C. A. (2003). *ColorBrewer: color advice for maps*. Pennsylvania State University. <https://colorbrewer2.org>
 - Cormen, T. H., Leiserson, C. E., Rivest, R. L., Stein, C. (2009). *Introduction to Algorithms*, 3e éd. MIT Press.
 - Department for Culture, Media and Sport (2008). *Guide to Safety at Sports Grounds* (« Green Guide »), 5e éd. Royaume-Uni. Valeurs relevées dans G. K. Still, thèse de doctorat, chap. 3 : <https://gkstill.com/CV/PhD/Chapter3.html>
 - Dijkstra, E. W. (1959). A note on two problems in connexion with graphs. *Numerische Mathematik*, 1, 269–271.
-- Franz, M. et al. (2016). Cytoscape.js: a graph theory library for visualisation and analysis. *Bioinformatics*, 32(2), 309–311.
 - Fredman, M. L., Tarjan, R. E. (1987). Fibonacci heaps and their uses in improved network optimization algorithms. *Journal of the ACM*, 34(3), 596–615.
 - Fruin, J. J. (1971). *Pedestrian Planning and Design*. Metropolitan Association of Urban Designers and Environmental Planners, New York.
 - Hagberg, A. A., Schult, D. A., Swart, P. J. (2008). Exploring network structure, dynamics, and function using NetworkX. *Proceedings of the 7th Python in Science Conference*, 11–15.
+- Hopcroft, J., Tarjan, R. (1973). Algorithm 447: efficient algorithms for graph manipulation. *Communications of the ACM*, 16(6), 372–378.
 - Huang, Y., Shi, C., Dong, S., Zhang, S., Xu, L., Nian, G. (2025). Measuring spatial accessibility for wheelchair users: A case study in a Chinese campus. *PLoS One*, 20(12), e0335663. <https://doi.org/10.1371/journal.pone.0335663>
 - Kerber, S. (2012). Analysis of Changing Residential Fire Dynamics and Its Implications on Firefighter Operational Timeframes. *Fire Technology*, 48, 865–891.
 - Little, J. D. C. (1961). A Proof for the Queuing Formula: L = λW. *Operations Research*, 9(3), 383–387.
+- Tarjan, R. (1972). Depth-first search and linear graph algorithms. *SIAM Journal on Computing*, 1(2), 146–160.
 - Weidmann, U. (1993). *Transporttechnik der Fussgänger*. Schriftenreihe des IVT Nr. 90, ETH Zürich. <https://research-collection.ethz.ch/handle/20.500.11850/242008>
 
 ## Annexe A — Écarts à la consigne
@@ -678,12 +745,14 @@ Chaque écart est justifié dans le corps du rapport, à l'endroit indiqué.
 | `type ∈ {magasin, sanitaire, carrefour, sortie}` | `{module, carrefour, sas}` | § 2.3 : le sanitaire ne se distingue pas d'un module ; un sas est entrée et sortie |
 | Nœuds sources (régions) à part | Les sas sont les nœuds sources | § 2.2 : on arrive dans une station en s'amarrant à un sas |
 | Trois couleurs, seuils 0,4 et 0,8 | Cinq niveaux, bornes 0,2 / 0,4 / 0,6 / 0,8 | § 3.4 : les seuils imposés sont conservés ; la palette est graduelle |
+| Vert, orange, rouge | Du cyan pâle au jaune, mêmes classes | § 3.4 : l'orange et le rouge sont réservés au feu et à l'alarme |
 | τ<sub>e</sub> = φ<sub>e</sub> / c<sub>e</sub> pour la couleur | Niveau 5 dès qu'une file attend au bout de l'arête | § 3.4 : une arête saturée en aval paraîtrait vide |
 | Modèle minimal par effectifs | Agents (extension ⋆) | § 3.1 : suivre les déplacements et les profils |
 | Itinéraire « région → centre » | Itinéraire de sas à lieu précis | § 4.5 : la destination d'un visiteur est un lieu, pas une station |
 | Champs ajoutés | `x`, `y` (facultatifs) | § 2.3 : position sur le plan, pour l'affichage |
 | Champ `largeur` des arêtes | Ignoré à la lecture | § 2.3 : la capacité est donnée directement |
 | Connaissance globale ou locale | Globale de l'état détecté ; mode local non réalisé | § 5.6 (Q3) |
+| `proprietaires.json` fourni | Écrit par le groupe : douze stations, parts fictives | § 6.1 : avec trois stations, les questions seraient triviales |
 
 Table : Tableau A1 — Écarts à la consigne et leur justification.
 
@@ -699,10 +768,11 @@ pytest                                 tests unitaires
 ruff check .                           analyse statique
 python -m serveur                      application, sur http://localhost:8000
 python epic9_rapport/mesures.py        chiffres et figures du rapport (10 min environ)
+python epic8_proprietes/analyse.py     graphe des propriétés : vérifications et figures de la partie 6
 python epic9_rapport/construire.py     ce rapport, en HTML et en PDF (build/)
 ```
 
-Les chiffres bruts sont écrits dans `epic9_rapport/resultats/mesures.json`, les figures dans `epic9_rapport/figures/`. Comme la simulation n'a pas de graine, un nouveau lancement donne des moyennes voisines, mais pas identiques à celles de ce rapport.
+Les chiffres bruts sont écrits dans `epic9_rapport/resultats/mesures.json` et `proprietes.json`, les figures dans `epic9_rapport/figures/`. Comme la simulation n'a pas de graine, un nouveau lancement donne des moyennes voisines, mais pas identiques à celles de ce rapport.
 
 ## Annexe C — Hypothèses de modélisation
 
