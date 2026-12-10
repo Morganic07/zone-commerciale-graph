@@ -1,53 +1,61 @@
-# Réseau de stations spatiales
+# Réseau de trois stations spatiales
 
-Trois stations spatiales reliées par des tunnels : on y simule la circulation des
-visiteurs, puis un incendie et l'évacuation.
+Modélisation et simulation d'un réseau de trois stations reliées par des tunnels : graphes,
+itinéraires, flux de visiteurs, puis évacuation en cas d'incendie. L'interface montre les stations
+en illustration isométrique ; en zoomant, elles s'ouvrent et laissent voir leur graphe.
 
 ## Installation
 
-Il faut Python 3.11 ou plus récent. Depuis la racine du projet :
+Il faut Python 3.11 ou plus récent.
 
-```
-python -m venv .venv
-.venv\Scripts\activate          (Windows)
-source .venv/bin/activate       (Linux, macOS)
-pip install -e .
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -e .
 ```
 
-Pour lancer aussi les tests : `pip install -e ".[test]"`, puis `pytest` et `ruff check .`.
+Pour les tests et le lint, installer aussi les dépendances de test :
+
+```bash
+.venv/bin/pip install -e ".[test]"
+```
 
 ## Lancement
 
-```
-python -m serveur
+Depuis la racine du projet :
+
+```bash
+.venv/bin/python -m serveur
 ```
 
-puis ouvrir http://localhost:8000 dans le navigateur. La page marche sans connexion à
-Internet : Cytoscape et la police sont copiés dans `epic3_visionneuse/web/vendor/`.
+puis ouvrir http://localhost:8000. Le serveur relit les fichiers JSON à chaque chargement de la page :
+après une modification d'un fichier, il suffit de recharger la page.
 
 ## Démonstration
 
-Le plan occupe tout l'écran : trois stations vues de l'intérieur, avec leurs pièces,
-leurs couloirs et leurs sas. La molette zoome, on glisse pour se déplacer ; les boutons
-A, B, C en bas à gauche (ou les touches 1, 2, 3, ou un double-clic) entrent dans une
-station, « Vue d'ensemble » (ou Échap) revient au réseau entier.
+1. **Voir les stations.** Zoomez à la molette sur une station : sa coque s'efface et son graphe
+   apparaît (modules, carrefours, sas). Le bouton « Graphe » (en haut à gauche) ouvre toutes les
+   stations d'un coup. Glissez le fond pour déplacer la vue, une station pour la déplacer ; cliquez
+   sur le nom d'une station pour son panneau d'information.
+2. **Une journée calme.** Réglez l'affluence vers 10 par minute, la vitesse à 20 pas/s, puis
+   « Lancer ». Les visiteurs, des astronautes (assis dans un fauteuil roulant pour les personnes à
+   mobilité réduite), arrivent par les sas, circulent dans les tunnels (sur une lueur cyan), visitent
+   des modules et repartent ; dans les stations, on les voit en coupe. La barre du haut, la courbe
+   « Encore à bord » (bouton « Courbe », en haut à droite) et les panneaux suivent ; en coupe,
+   chaque nœud prend la couleur de son occupation, du cyan (vide) au jaune (plein).
+3. **L'affluence au maximum.** Poussez l'affluence à 60 par minute : les nœuds jaunissent, des files
+   se forment au bout des arêtes saturées.
+4. **Un feu près d'un sas.** « Allumer un feu », puis cliquez sur un nœud voisin d'un sas (A2, par
+   exemple). Les flammes montent du nœud ; la fumée se diffuse en bouffées, du nœud le plus enfumé
+   vers les moins enfumés. Quand un capteur la détecte, l'alarme se déclenche : la station luit en
+   rouge et des gyrophares tournent sur ses carrefours. Les nœuds enfumés (nuage) puis bloqués
+   (hachures, badge rouge) se marquent, les écoutilles des arêtes bloquées se ferment, et les
+   occupants évacuent vers le sas le plus proche (flèche cyan au-dessus de la tête). La barre du
+   haut donne les sauvés, les piégés, puis la durée de l'évacuation.
+   « Recommencer » éteint le feu et repart d'une station vide.
 
-1. **Une journée calme.** Cliquez sur « ▶ Lecture » (ou appuyez sur Espace). Les
-   visiteurs arrivent par les sas, visitent des pièces, puis repartent. Chaque pièce se
-   remplit d'une couleur qui monte avec son taux d'occupation (5 niveaux) et écrit
-   « présents / capacité » ; chaque couloir prend la couleur de son niveau.
-2. **L'affluence au maximum.** Poussez le curseur « Affluence » à 60 par minute :
-   les pièces se remplissent, des files d'attente se forment, et la courbe
-   « Personnes encore à bord » (bouton « Courbe », en bas à droite) monte.
-3. **Un feu près d'un sas.** Cliquez sur « Allumer un feu » (ou appuyez sur F), puis
-   sur le carrefour A2, voisin du sas A1. La fumée se diffuse ; à la première
-   détection, l'alarme sonne et la station A évacue vers ses sas. Les pastilles du haut
-   comptent les sauvés et les piégés, puis donnent la durée de l'évacuation.
-
-« ↻ » (ou R) repart d'une simulation vide. Le bouton « Présentation » (ou P) ferme les
-tiroirs et agrandit tout, pour un vidéoprojecteur. Les réglages du feu (α, θ₁, θ₂, δ)
-et les outils de vérification du moteur (recherche, `navigation.py`, `chemins.py`,
-évacuation) sont dans le tiroir « Réglages », en haut à droite ; la légende, sous « ? ».
+Les outils des algorithmes (navigation, comparaison des trois chemins, évacuation) sont
+dans le tiroir « Outils » ; les paramètres de l'incendie (α, θ₁, θ₂, δ) dans « Incendie » ; la
+légende dans « Légende ».
 
 ## Hypothèse : pas d'apesanteur
 

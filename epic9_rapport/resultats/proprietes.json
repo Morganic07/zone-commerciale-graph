@@ -1,0 +1,228 @@
+{
+  "stations": 12,
+  "proprietaires": 12,
+  "portefeuilles": {
+    "CNSA": [
+      "K",
+      "L"
+    ],
+    "CSA": [
+      "A"
+    ],
+    "ESA": [
+      "A",
+      "B",
+      "C"
+    ],
+    "Helios": [
+      "J"
+    ],
+    "ISRO": [
+      "G",
+      "H",
+      "I"
+    ],
+    "JAXA": [
+      "B",
+      "C",
+      "J"
+    ],
+    "Kosmotel": [
+      "E",
+      "F"
+    ],
+    "NASA": [
+      "A",
+      "B",
+      "D"
+    ],
+    "NovaDock": [
+      "F"
+    ],
+    "Orbitis": [
+      "D",
+      "E"
+    ],
+    "Roscosmos": [
+      "F",
+      "G",
+      "H"
+    ],
+    "Sinorbit": [
+      "L"
+    ]
+  },
+  "majoritaires": {
+    "A": "NASA",
+    "B": "ESA",
+    "C": "JAXA",
+    "D": "Orbitis",
+    "E": "Kosmotel",
+    "F": "NovaDock",
+    "G": "Roscosmos",
+    "H": "ISRO",
+    "I": "ISRO",
+    "J": "Helios",
+    "K": "CNSA",
+    "L": "CNSA"
+  },
+  "aretes_gp": [
+    "A–B",
+    "A–C",
+    "A–D",
+    "B–C",
+    "B–D",
+    "B–J",
+    "C–J",
+    "D–E",
+    "E–F",
+    "F–G",
+    "F–H",
+    "G–H",
+    "G–I",
+    "H–I",
+    "K–L"
+  ],
+  "nombre_aretes_gp": 15,
+  "connexe": false,
+  "composantes": [
+    [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "H",
+      "I",
+      "J"
+    ],
+    [
+      "K",
+      "L"
+    ]
+  ],
+  "borne": 18,
+  "aretes_comptees_plusieurs_fois": {
+    "A–B": [
+      "NASA",
+      "ESA"
+    ],
+    "B–C": [
+      "ESA",
+      "JAXA"
+    ],
+    "G–H": [
+      "Roscosmos",
+      "ISRO"
+    ]
+  },
+  "stations_articulation": {
+    "D": [
+      "{A, B, C, J}",
+      "{E, F, G, H, I}",
+      "{K, L}"
+    ],
+    "E": [
+      "{A, B, C, D, J}",
+      "{F, G, H, I}",
+      "{K, L}"
+    ],
+    "F": [
+      "{A, B, C, D, E, J}",
+      "{G, H, I}",
+      "{K, L}"
+    ]
+  },
+  "proprietaires_articulation": {
+    "CNSA": [
+      "{A, B, C, D, E, F, G, H, I, J}",
+      "{K}",
+      "{L}"
+    ],
+    "ISRO": [
+      "{A, B, C, D, E, F, G, H, J}",
+      "{I}",
+      "{K, L}"
+    ],
+    "JAXA": [
+      "{A, B, C, D, E, F, G, H, I}",
+      "{J}",
+      "{K, L}"
+    ],
+    "Kosmotel": [
+      "{A, B, C, D, E, J}",
+      "{F, G, H, I}",
+      "{K, L}"
+    ],
+    "NASA": [
+      "{A, B, C, J}",
+      "{D, E, F, G, H, I}",
+      "{K, L}"
+    ],
+    "Orbitis": [
+      "{A, B, C, D, J}",
+      "{E, F, G, H, I}",
+      "{K, L}"
+    ],
+    "Roscosmos": [
+      "{A, B, C, D, E, F, J}",
+      "{G, H, I}",
+      "{K, L}"
+    ]
+  },
+  "arcs": [
+    "A→B",
+    "A→D",
+    "B→A",
+    "B→C",
+    "C→B",
+    "C→J",
+    "D→E",
+    "E→F",
+    "G→F",
+    "G→H",
+    "H→G",
+    "H→I",
+    "I→G",
+    "I→H",
+    "K→L",
+    "L→K"
+  ],
+  "nombre_arcs": 16,
+  "composantes_fortement_connexes": [
+    "{A, B, C}",
+    "{D}",
+    "{E}",
+    "{F}",
+    "{G, H, I}",
+    "{J}",
+    "{K, L}"
+  ],
+  "arcs_du_graphe_reduit": [
+    "{A, B, C}→{D}",
+    "{A, B, C}→{J}",
+    "{D}→{E}",
+    "{E}→{F}",
+    "{G, H, I}→{F}"
+  ],
+  "reduit_acyclique": true,
+  "sources": [
+    "{A, B, C}",
+    "{G, H, I}",
+    "{K, L}"
+  ],
+  "puits": [
+    "{F}",
+    "{J}",
+    "{K, L}"
+  ],
+  "plus_longue_chaine": [
+    "{A, B, C}",
+    "{D}",
+    "{E}",
+    "{F}"
+  ],
+  "longueur_plus_longue_chaine": 3
+}

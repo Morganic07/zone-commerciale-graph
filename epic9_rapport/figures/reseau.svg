@@ -16,7 +16,7 @@
 <path d="M40,165 C10,315 370,315 430,255" fill="none" stroke="#3949ab" stroke-width="3"/>
 <text x="170" y="312" text-anchor="middle" font-size="12" fill="#1a237e">200 m, 8 pers./s</text>
 <path d="M600,75 C640,75 640,255 600,255" fill="none" stroke="#3949ab" stroke-width="3"/>
-<text x="636" y="165" text-anchor="middle" font-size="12" fill="#1a237e">100 m, 8 pers./s</text>
+<text x="620" y="169" text-anchor="end" font-size="12" fill="#1a237e">100 m, 8 pers./s</text>
 <rect x="24" y="154" width="32" height="22" fill="#d8eed8" stroke="#1b5e20" stroke-width="2"/>
 <text x="40" y="169" text-anchor="middle" font-size="11" font-weight="bold">A1</text>
 <rect x="194" y="154" width="32" height="22" fill="#d8eed8" stroke="#1b5e20" stroke-width="2"/>

@@ -41,23 +41,24 @@ NAVIGATEURS = [
 
 def en_ligne(texte):
     """Gras, italique, code, liens et notes en ligne. Les balises HTML écrites dans le
-    Markdown (<sub>, <sup>, <br>) passent telles quelles ; un « < » isolé est échappé."""
-    morceaux = re.split(r"(`[^`]+`)", texte)
-    resultat = []
-    for morceau in morceaux:
-        if morceau.startswith("`") and morceau.endswith("`") and len(morceau) > 1:
-            resultat.append("<code>" + html.escape(morceau[1:-1]) + "</code>")
-            continue
-        morceau = morceau.replace("&", "&amp;")
-        morceau = re.sub(r"&amp;(#?\w+;)", r"&\1", morceau)
-        morceau = re.sub(r"<(?![a-zA-Z/!])", "&lt;", morceau)
-        morceau = re.sub(r"(?<![a-zA-Z\"'/])>", "&gt;", morceau)
-        morceau = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", morceau)
-        morceau = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"<em>\1</em>", morceau)
-        morceau = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r'<a href="\2">\1</a>', morceau)
-        morceau = re.sub(r"&lt;(https?://[^\s]+?)&gt;", r'<a href="\1">\1</a>', morceau)
-        resultat.append(morceau)
-    return "".join(resultat)
+    Markdown (<sub>, <sup>, <br>) passent telles quelles ; un « < » isolé est échappé.
+    Le code est mis de côté d'abord, pour qu'un passage en gras puisse en contenir."""
+    codes = []
+
+    def mettre_de_cote(trouve):
+        codes.append("<code>" + html.escape(trouve.group(1)) + "</code>")
+        return "\x00" + str(len(codes) - 1) + "\x00"
+
+    texte = re.sub(r"`([^`]+)`", mettre_de_cote, texte)
+    texte = texte.replace("&", "&amp;")
+    texte = re.sub(r"&amp;(#?\w+;)", r"&\1", texte)
+    texte = re.sub(r"<(?![a-zA-Z/!])", "&lt;", texte)
+    texte = re.sub(r"(?<![a-zA-Z\"'/])>", "&gt;", texte)
+    texte = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", texte)
+    texte = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"<em>\1</em>", texte)
+    texte = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r'<a href="\2">\1</a>', texte)
+    texte = re.sub(r"&lt;(https?://[^\s]+?)&gt;", r'<a href="\1">\1</a>', texte)
+    return re.sub(r"\x00(\d+)\x00", lambda trouve: codes[int(trouve.group(1))], texte)
 
 
 # Figures
@@ -253,19 +254,17 @@ def page_de_garde(entete):
 <section class="garde">
   <div class="garde-haut">
     <p>{champ("auteurs")}</p>
-    <p>{champ("cours")}</p>
-    <p>{champ("numero_du_cours")}</p>
+    <p class="cours">{champ("cours")}</p>
   </div>
   <div class="garde-titre">
     <h1>{champ("titre")}</h1>
     <p class="sous-titre">{champ("sous_titre")}</p>
   </div>
   <div class="garde-prof">
-    <p>Travail présenté à</p>
-    <p class="prof">{champ("professeur")}</p>
+    <p class="prof">{champ("formation")}</p>
+    <p>{champ("annee")}</p>
   </div>
   <div class="garde-bas">
-    <p>{champ("departement")}</p>
     <p>{champ("etablissement")}</p>
     <p>{champ("date")}</p>
   </div>
@@ -273,9 +272,9 @@ def page_de_garde(entete):
 
 
 def table_des_matieres(titres):
-    lignes = ['<nav class="tdm"><h2 class="sans-numero">Table des matières</h2><ul>']
+    lignes = ['<nav class="tdm"><h2 class="sans-numero">Sommaire</h2><ul>']
     for niveau, texte, ancre in titres:
-        if niveau in (2, 3) and "Table des matières" not in texte:
+        if niveau in (2, 3) and "Sommaire" not in texte:
             lignes.append(f'<li class="n{niveau}"><a href="#{ancre}">{texte}</a></li>')
     lignes.append("</ul></nav>")
     return "\n".join(lignes)
@@ -295,15 +294,14 @@ body { font-family: "Times New Roman", Times, serif; font-size: 11.5pt; line-hei
             font-weight: bold; }
 .garde .sous-titre { text-transform: none; font-size: 14pt; font-weight: bold; }
 .garde .prof { font-weight: bold; font-size: 13pt; }
-.garde-prof p:first-child { text-transform: none; }
+.garde .cours { margin-top: 0.8em; }
 h1 { font-size: 17pt; }
-h2 { font-size: 15pt; margin: 1.4em 0 0.5em; break-after: avoid; border-bottom: 1px solid #999;
-     padding-bottom: 0.15em; }
+h2 { font-size: 15pt; margin: 1.4em 0 0.5em; break-after: avoid; }
 h2.chapitre { break-before: page; }
 h3 { font-size: 12.5pt; margin: 1.1em 0 0.4em; break-after: avoid; }
 h4 { font-size: 11.5pt; margin: 0.9em 0 0.3em; font-style: italic; break-after: avoid; }
 p { margin: 0.45em 0; orphans: 3; widows: 3; }
-a { color: #0d2c7a; text-decoration: none; }
+a { color: inherit; text-decoration: none; }
 ul, ol { margin: 0.35em 0 0.5em; padding-left: 1.6em; }
 li { margin: 0.18em 0; }
 code { font-family: Consolas, "Courier New", monospace; font-size: 9.5pt; background: #f2f2f2;
@@ -315,7 +313,7 @@ table { border-collapse: collapse; margin: 0.8em auto; font-size: 10pt; break-in
         text-align: left; }
 caption { caption-side: bottom; font-size: 10pt; padding-top: 0.4em; font-style: italic; }
 th, td { border: 1px solid #888; padding: 0.22em 0.5em; vertical-align: top; }
-th { background: #ececec; }
+th { font-weight: bold; }
 td[style*="right"], td[style*="center"] { white-space: nowrap; }
 figure { margin: 1em auto; text-align: center; break-inside: avoid; }
 figure img, figure .svg svg { max-width: 100%; height: auto; display: block; margin: 0 auto;

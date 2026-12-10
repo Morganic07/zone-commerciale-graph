@@ -3,192 +3,66 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Stations en orbite</title>
-  <!-- Pas d'icône d'onglet : évite une demande au serveur qui finirait en erreur 404. -->
-  <link rel="icon" href="data:,">
+  <title>Réseau de stations spatiales</title>
   <link rel="stylesheet" href="style.css">
+  <!-- pas d'icône d'onglet : on le dit, pour que le navigateur ne la demande pas (erreur 404 en console) -->
+  <link rel="icon" href="data:,">
 </head>
 <body>
-  <!-- Le plan occupe tout l'écran ; tout le reste flotte par-dessus. -->
-  <main class="plan" id="plan">
-    <canvas id="decor" aria-hidden="true"></canvas>
-    <div id="graphe" aria-label="Plan des trois stations"></div>
-    <canvas id="agents" aria-hidden="true"></canvas>
-    <div id="infobulle" hidden></div>
-    <p id="consigne-feu" class="consigne" role="status" hidden>
-      Cliquez sur un nœud pour y allumer le feu · <kbd>Échap</kbd> pour annuler
-    </p>
+  <svg id="ciel" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+  <!-- Le décor du fond, par-dessus le ciel : deux planètes qui flottent, une météorite de temps
+       en temps et des étoiles filantes (planetes.js, style.css). Pure décoration. -->
+  <div id="decor-fond" aria-hidden="true">
+    <div class="planete planete-verte"><img src="images/planete-verte.png" alt=""></div>
+    <div class="planete planete-rose"><img src="images/planete-rose.png" alt=""></div>
+    <img class="meteore" src="images/meteore.png" alt="">
+    <div id="etoiles-filantes"></div>
+  </div>
+
+  <main class="plan">
+    <svg id="scene" aria-label="Les trois stations et leurs tunnels"></svg>
   </main>
 
-  <header class="entete">
-    <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
-      <circle cx="24" cy="24" r="16" fill="#9D93FF"></circle>
-      <circle cx="30" cy="29" r="16" fill="#6F64E0" clip-path="circle(16px at 24px 24px)"></circle>
-      <ellipse cx="24" cy="24" rx="23" ry="6" fill="none" stroke="#FFC845" stroke-width="3" transform="rotate(-18 24 24)"></ellipse>
-    </svg>
-    <h1>Stations en orbite</h1>
-  </header>
+  <header class="haut">
+    <div class="colonne-gauche">
+      <nav class="coin" aria-label="Outils">
+        <button class="violet" type="button" data-tiroir="tiroir-outils" aria-expanded="false">Outils</button>
+        <button class="violet" type="button" data-tiroir="tiroir-reglages" aria-expanded="false">Incendie</button>
+        <button class="violet" type="button" data-tiroir="tiroir-aide" aria-expanded="false">Légende</button>
+        <!-- « Mode graphe », en petit : un voyant s'allume quand il est actif ; « oui » ou « non »
+             (scene.js) reste écrit pour les lecteurs d'écran -->
+        <button id="mode-graphe" class="violet bascule-graphe" type="button" aria-pressed="false" title="Mode graphe : ouvre toutes les stations">
+          <span class="voyant" aria-hidden="true"></span>Graphe<span class="lecteur-seul"> : mode graphe <span class="valeur">non</span></span>
+        </button>
+      </nav>
 
-  <!-- Les indicateurs : le nombre affiché glisse vers sa valeur ; la zone cachée, lue
-       par les lecteurs d'écran, donne la valeur exacte. -->
-  <section class="indicateurs" aria-label="Indicateurs">
-    <div class="indicateur" title="Visiteurs présents dans le réseau">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4" fill="#E8E5FF"></circle><rect x="6" y="12" width="12" height="9" rx="4" fill="#E8E5FF"></rect><ellipse cx="13" cy="7" rx="2.4" ry="1.6" fill="#2F2890"></ellipse></svg>
-      <span class="nombre" id="ind-presents" aria-hidden="true">0</span>
-      <span class="etiquette">présents</span>
-    </div>
-    <div class="indicateur" id="pastille-occupation" title="Occupation maximale d'un nœud">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="4" fill="none" stroke="#B9B3F0" stroke-width="2.5"></rect><rect x="6.5" y="11" width="11" height="7.5" rx="1.5" fill="#FDAE61"></rect></svg>
-      <span class="nombre" id="ind-occupation" aria-hidden="true">0 %</span>
-      <span class="etiquette">occupation max.</span>
-    </div>
-    <div class="indicateur indicateur-sauves" title="Personnes sorties par un sas depuis l'alarme">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H15M11 7L16 12L11 17" stroke="#57E1FF" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"></path><path d="M19 4V20" stroke="#FFC845" stroke-width="3" stroke-linecap="round"></path></svg>
-      <span class="nombre" id="ind-sauves" aria-hidden="true">—</span>
-      <span class="etiquette">sauvés</span>
-    </div>
-    <div class="indicateur indicateur-pieges" title="Personnes sans chemin vers un sas">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L22 20H2Z" fill="#FF3D5E"></path><path d="M12 9V14M12 16.5V17" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"></path></svg>
-      <span class="nombre" id="ind-pieges" aria-hidden="true">—</span>
-      <span class="etiquette">piégés</span>
-    </div>
-    <div class="indicateur" title="Durée de l'évacuation, une fois terminée">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="none" stroke="#B9B3F0" stroke-width="2.5"></circle><path d="M12 13V8.5M9 2.5H15" stroke="#B9B3F0" stroke-width="2.5" stroke-linecap="round"></path></svg>
-      <span class="nombre" id="ind-duree" aria-hidden="true">—</span>
-      <span class="etiquette">évacuation</span>
-    </div>
-    <p id="indicateurs-annonce" class="pour-lecteur" aria-live="polite"></p>
-  </section>
-
-  <!-- En haut à droite : les tiroirs et le mode présentation. -->
-  <nav class="coin" aria-label="Panneaux">
-    <button id="ouvrir-outils" class="pilule" type="button" aria-expanded="false" aria-controls="tiroir-outils">Réglages</button>
-    <button id="ouvrir-legende" class="pilule rond" type="button" aria-expanded="false" aria-controls="legende" aria-label="Légende" title="Légende">?</button>
-    <button id="mode-presentation" class="pilule" type="button" aria-pressed="false">Présentation</button>
-  </nav>
-
-  <!-- Le tiroir des réglages : trois onglets. -->
-  <aside id="tiroir-outils" class="tiroir tiroir-outils" aria-label="Réglages" hidden>
-      <div class="onglets" role="tablist" aria-label="Panneaux">
-        <button id="onglet-demo" class="onglet" role="tab" type="button" aria-selected="true" aria-controls="panneau-demo">Démonstration</button>
-        <button id="onglet-incendie" class="onglet" role="tab" type="button" aria-selected="false" aria-controls="panneau-incendie" tabindex="-1">Incendie</button>
-        <button id="onglet-outils" class="onglet" role="tab" type="button" aria-selected="false" aria-controls="panneau-outils" tabindex="-1">Outils</button>
-      </div>
-
-      <section id="panneau-demo" class="panneau" role="tabpanel" aria-labelledby="onglet-demo">
-        <p class="explication">
-          Des visiteurs arrivent par un sas, visitent 1 à 3 modules d'une station, puis
-          repartent. À chaque nœud, chacun choisit le chemin le moins encombré, sans
-          couloir interdit s'il est en fauteuil. Un pas dure une seconde.
-        </p>
-        <p class="explication">
-          Chaque pièce se remplit d'une couleur qui monte avec son taux d'occupation τ
-          (5 niveaux) et écrit « présents / capacité » ; chaque couloir prend la couleur
-          de son niveau. Survolez un élément pour lire τ et le fichier à modifier.
-        </p>
-        <p id="sim-resultat" class="resultat" role="status"></p>
-      </section>
-
-      <section id="panneau-incendie" class="panneau" role="tabpanel" aria-labelledby="onglet-incendie" hidden>
-        <p class="explication">
-          Cliquez sur « Allumer un feu », puis sur un nœud. La fumée se diffuse de nœud
-          en nœud (α) ; les capteurs la détectent au-delà de θ₁ (enfumé) et de θ₂
-          (bloqué), avec δ secondes de retard pour un nœud sans capteur. À la première
-          détection, l'alarme sonne : la station évacue vers le sas le plus proche.
-        </p>
-        <label>α (diffusion, entre 0 et 1)
-          <input id="inc-alpha" type="number" min="0" max="1" step="0.01">
-        </label>
-        <label>θ₁ (seuil « enfumé », entre 0 et 100)
-          <input id="inc-theta1" type="number" min="0" max="100" step="5">
-        </label>
-        <label>θ₂ (seuil « bloqué », plus grand que θ₁)
-          <input id="inc-theta2" type="number" min="0" max="100" step="5">
-        </label>
-        <label>δ (retard des nœuds sans capteur, en secondes)
-          <input id="inc-delta" type="number" min="0" step="1">
-        </label>
-        <label class="case"><input id="cadrer-alarme" type="checkbox"> Entrer dans la station en feu à l'alarme</label>
-        <p class="explication">Un seul feu par simulation : « Recommencer » l'éteint.</p>
-        <p id="inc-resultat" class="resultat" role="status"></p>
-      </section>
-
-      <section id="panneau-outils" class="panneau" role="tabpanel" aria-labelledby="onglet-outils" hidden>
-        <button id="recharger" class="bouton" type="button">Recharger les fichiers</button>
-
-        <details class="outil">
-          <summary>Recherche</summary>
-          <form class="filtres" role="search" id="filtres">
-            <label>Nœud
-              <input id="filtre-id" type="search" placeholder="ex. A2" autocomplete="off">
-            </label>
-            <label>Type
-              <select id="filtre-type">
-                <option value="">tous</option>
-                <option value="module">module</option>
-                <option value="carrefour">carrefour</option>
-                <option value="sas">sas</option>
-              </select>
-            </label>
-            <label>Capteur de fumée
-              <select id="filtre-capteur">
-                <option value="">peu importe</option>
-                <option value="avec">avec</option>
-                <option value="sans">sans</option>
-              </select>
-            </label>
-            <label>Arêtes
-              <select id="filtre-pmr">
-                <option value="">toutes</option>
-                <option value="oui">accessibles en fauteuil</option>
-                <option value="non">interdites aux fauteuils</option>
-              </select>
-            </label>
-            <button id="tout-afficher" class="bouton" type="reset">Tout afficher</button>
-            <p id="message-filtre" class="resultat" role="status"></p>
-          </form>
-        </details>
-
-        <details class="outil">
-          <summary>navigation.py</summary>
-          <p class="explication">
-            Lance <code>graphe_de_navigation</code> du moteur Python dans la situation choisie,
-            puis cliquez sur un nœud : vous verrez où l'on peut aller depuis lui, et à quel coût.
-            Ce qui n'est plus praticable s'estompe.
-          </p>
+      <!-- Tiroir « Outils » : les outils des epics 3 et 4 ; leurs résultats se dessinent sur le graphe. -->
+      <section id="tiroir-outils" class="tiroir" aria-label="Outils" hidden>
+        <!-- Chaque outil se plie et se déplie (<details>), ouvert ou fermé d'un clic sur son titre. -->
+        <details class="section-tiroir pliable">
+          <summary><h3>Navigation</h3></summary>
+          <div class="contenu-pliable">
+          <p class="explication">Lance <code>graphe_de_navigation</code> du moteur dans la situation choisie, puis cliquez sur un nœud : où l'on peut aller depuis lui, et à quel coût. Ce qui n'est plus praticable s'estompe.</p>
           <label class="case"><input id="nav-pmr" type="checkbox"> En fauteuil (pmr)</label>
-          <label>Nœuds bloqués
-            <input id="nav-bloques" type="text" placeholder="ex. A5, B3" autocomplete="off">
-          </label>
-          <label>Arêtes encombrées (taux τ entre 0 et 1)
-            <input id="nav-taux" type="text" placeholder="ex. A2-A5=0.8" autocomplete="off">
-          </label>
-          <label>β (poids de l'encombrement)
-            <input id="nav-beta" type="number" value="0" min="0" step="0.5">
-          </label>
+          <label>Nœuds bloqués <input id="nav-bloques" type="text" placeholder="ex. A5, B3" autocomplete="off"></label>
+          <label>Arêtes encombrées (τ entre 0 et 1) <input id="nav-taux" type="text" placeholder="ex. A2-A5=0.8" autocomplete="off"></label>
+          <label>β (poids de l'encombrement) <input id="nav-beta" type="number" value="0" min="0" step="0.5"></label>
           <p class="formule">coût d'une arête = longueur × (1 + β × τ)</p>
-          <div class="boutons">
-            <button id="nav-lancer" class="bouton" type="button">Lancer graphe_de_navigation</button>
-            <button id="nav-effacer" class="bouton" type="button">Effacer</button>
+          <div class="boutons-tiroir">
+            <button id="nav-lancer" class="bouton-tiroir" type="button">Lancer</button>
+            <button id="nav-effacer" class="bouton-tiroir" type="button">Effacer</button>
           </div>
           <p id="nav-resume" class="resultat" role="status"></p>
           <pre id="nav-voisins" class="resultat"></pre>
+          </div>
         </details>
 
-        <details class="outil">
-          <summary>chemins.py</summary>
-          <p class="explication">
-            Lance <code>plus_court_chemin</code>, <code>chemin_le_moins_encombre</code> et
-            <code>chemin_pmr</code> du moteur Python (algorithme de Dijkstra) sur le même trajet :
-            les trois chemins s'écrivent l'un sous l'autre avec leur coût, et celui du critère
-            choisi se dessine en blanc sur le plan.
-          </p>
-          <label>Départ
-            <input id="chemin-depart" type="text" placeholder="ex. A1" autocomplete="off">
-          </label>
-          <label>Arrivée
-            <input id="chemin-arrivee" type="text" placeholder="ex. B3" autocomplete="off">
-          </label>
+        <details class="section-tiroir pliable">
+          <summary><h3>Chemins</h3></summary>
+          <div class="contenu-pliable">
+          <p class="explication">Lance les trois critères du moteur (Dijkstra) sur le même trajet : les trois chemins s'écrivent avec leur coût, celui du critère choisi se dessine.</p>
+          <label>Départ <input id="chemin-depart" type="text" placeholder="ex. A1" autocomplete="off"></label>
+          <label>Arrivée <input id="chemin-arrivee" type="text" placeholder="ex. B3" autocomplete="off"></label>
           <label>Critère dessiné
             <select id="chemin-critere">
               <option value="plus_court">plus court (coût = longueur)</option>
@@ -196,89 +70,122 @@
               <option value="pmr">en fauteuil (pmr, coût = longueur)</option>
             </select>
           </label>
-          <label>Nœuds bloqués
-            <input id="chemin-bloques" type="text" placeholder="ex. A5, B3" autocomplete="off">
-          </label>
-          <label>Arêtes encombrées (taux τ entre 0 et 1)
-            <input id="chemin-taux" type="text" placeholder="ex. A2-A5=0.8" autocomplete="off">
-          </label>
-          <label>β (critère « moins encombré » seulement)
-            <input id="chemin-beta" type="number" value="1" min="0" step="0.5">
-          </label>
-          <div class="boutons">
-            <button id="chemin-lancer" class="bouton" type="button">Chercher les chemins</button>
-            <button id="chemin-effacer" class="bouton" type="button">Effacer</button>
+          <label>Nœuds bloqués <input id="chemin-bloques" type="text" placeholder="ex. A5, B3" autocomplete="off"></label>
+          <label>Arêtes encombrées (τ entre 0 et 1) <input id="chemin-taux" type="text" placeholder="ex. A2-A5=0.8" autocomplete="off"></label>
+          <label>β (critère « moins encombré » seulement) <input id="chemin-beta" type="number" value="1" min="0" step="0.5"></label>
+          <div class="boutons-tiroir">
+            <button id="chemin-lancer" class="bouton-tiroir" type="button">Chercher</button>
+            <button id="chemin-effacer" class="bouton-tiroir" type="button">Effacer</button>
           </div>
-          <p id="chemin-resultat" class="resultat" role="status"></p>
+          <pre id="chemin-resultat" class="resultat" role="status"></pre>
+          </div>
         </details>
 
-        <details class="outil">
-          <summary>chemins.py : évacuation</summary>
-          <p class="explication">
-            Lance <code>chemins_d_evacuation</code> du moteur Python : un seul Dijkstra, parti de
-            tous les sas à la fois. Cliquez ensuite sur un nœud pour voir son chemin vers le sas
-            le plus proche.
-          </p>
+        <details class="section-tiroir pliable">
+          <summary><h3>Évacuation</h3></summary>
+          <div class="contenu-pliable">
+          <p class="explication">Lance <code>chemins_d_evacuation</code> : un seul Dijkstra parti de tous les sas. Cliquez ensuite sur un nœud pour voir son chemin vers le sas le plus proche.</p>
           <label class="case"><input id="evac-pmr" type="checkbox"> En fauteuil (pmr)</label>
-          <label>Nœuds bloqués
-            <input id="evac-bloques" type="text" placeholder="ex. A5, B3" autocomplete="off">
-          </label>
-          <div class="boutons">
-            <button id="evac-lancer" class="bouton" type="button">Calculer l'évacuation</button>
-            <button id="evac-effacer" class="bouton" type="button">Effacer</button>
+          <label>Nœuds bloqués <input id="evac-bloques" type="text" placeholder="ex. A5, B3" autocomplete="off"></label>
+          <div class="boutons-tiroir">
+            <button id="evac-lancer" class="bouton-tiroir" type="button">Calculer</button>
+            <button id="evac-effacer" class="bouton-tiroir" type="button">Effacer</button>
           </div>
-          <p id="evac-resultat" class="resultat" role="status"></p>
+          <pre id="evac-resultat" class="resultat" role="status"></pre>
+          </div>
         </details>
       </section>
 
-    <p class="raccourcis">
-      <kbd>Espace</kbd> lecture / pause · <kbd>→</kbd> 1 pas · <kbd>R</kbd> recommencer ·
-      <kbd>F</kbd> feu · <kbd>P</kbd> présentation · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>
-      entrer dans une station (ou double-clic) · <kbd>Échap</kbd> vue d'ensemble
-    </p>
+      <!-- Tiroir « Incendie » : les paramètres de l'incendie, pris en compte au prochain feu. -->
+      <section id="tiroir-reglages" class="tiroir" aria-label="Incendie" hidden>
+        <div class="section-tiroir">
+          <h3>Incendie</h3>
+          <p class="explication">« Allumer un feu », puis cliquez sur un nœud. La fumée se diffuse de nœud en nœud (α) ; les capteurs la détectent au-delà de θ₁ (enfumé) et de θ₂ (bloqué), avec δ secondes de retard pour un nœud sans capteur. À la première détection, l'alarme sonne : les occupants de la station évacuent vers le sas le plus proche. Un seul feu par simulation : « Recommencer » l'éteint.</p>
+          <label>α (diffusion, entre 0 et 1) <input id="inc-alpha" type="number" min="0" max="1" step="0.01"></label>
+          <label>θ₁ (seuil « enfumé », entre 0 et 100) <input id="inc-theta1" type="number" min="0" max="100" step="5"></label>
+          <label>θ₂ (seuil « bloqué », plus grand que θ₁) <input id="inc-theta2" type="number" min="0" max="100" step="5"></label>
+          <label>δ (retard des nœuds sans capteur, en secondes) <input id="inc-delta" type="number" min="0" step="1"></label>
+        </div>
+      </section>
+
+      <!-- Tiroir « Légende ». -->
+      <section id="tiroir-aide" class="tiroir" aria-label="Légende" hidden>
+        <div class="section-tiroir">
+          <h3>Lire l'écran</h3>
+          <ul class="legende-liste">
+            <li><span class="pastille-legende disque"></span> Module ou carrefour</li>
+            <li><span class="pastille-legende losange"></span> Sas</li>
+            <li><span class="pastille-legende trait-cyan"></span> Arête, tunnel</li>
+            <li><span class="pastille-legende pointilles"></span> Arête interdite aux fauteuils</li>
+            <li><span class="pastille-legende trait-blanc"></span> Chemin calculé</li>
+            <li><svg class="icone-legende" viewBox="-8 -21 16 30" aria-hidden="true"><g stroke="#141C33" stroke-width="1" paint-order="stroke"><rect x="0.2" y="2" width="2.8" height="5.5" rx="1" fill="#B9B3F0"/><rect x="-3" y="2" width="2.8" height="5.5" rx="1" fill="#B9B3F0"/><rect x="-4.6" y="-5" width="3" height="6" rx="0.8" fill="#8C84E8"/><rect x="-3.4" y="-5.5" width="6.8" height="8.5" rx="3" fill="#E8E5FF"/><circle cy="-8.5" r="4" fill="#E8E5FF"/></g><ellipse cx="1" cy="-8.6" rx="2.6" ry="1.9" fill="#2F2890"/><path d="M0,-20.5l5,3.6l-5,3.6z" fill="#5DFFF1"/></svg> Visiteur ; flèche cyan : il évacue</li>
+            <li><svg class="icone-legende" viewBox="-7 -14 14 22" aria-hidden="true"><g stroke="#141C33" stroke-width="1" paint-order="stroke"><rect x="-4.5" y="-6" width="1.6" height="8" fill="#8C84E8"/><rect x="-3" y="-6" width="5.5" height="6.5" rx="2.4" fill="#E8E5FF"/><rect x="1" y="-0.4" width="4.5" height="2.2" rx="0.8" fill="#E8E5FF"/><circle cy="-9" r="3.6" fill="#E8E5FF"/></g><ellipse cx="1" cy="-9.1" rx="2.3" ry="1.7" fill="#2F2890"/><circle cx="-1" cy="2.5" r="4.2" fill="none" stroke="#FFC845" stroke-width="1.4"/><circle cx="5" cy="5.5" r="1.3" fill="#FFC845"/></svg> Visiteur en fauteuil roulant</li>
+          </ul>
+          <h3>Occupation τ</h3>
+          <ul class="legende-liste">
+            <li><span class="pastille-legende" style="background:#5DFFF1"></span> 1 : τ &lt; 0,2</li>
+            <li><span class="pastille-legende" style="background:#8CF3D2"></span> 2 : 0,2 ≤ τ &lt; 0,4</li>
+            <li><span class="pastille-legende" style="background:#B5E5A9"></span> 3 : 0,4 ≤ τ &lt; 0,6</li>
+            <li><span class="pastille-legende" style="background:#D6D485"></span> 4 : 0,6 ≤ τ &lt; 0,8</li>
+            <li><span class="pastille-legende plein"></span> 5 : τ ≥ 0,8, ou arête avec une file</li>
+          </ul>
+          <h3>Incendie</h3>
+          <ul class="legende-liste">
+            <li><svg class="icone-legende" viewBox="-10 -10 20 20" aria-hidden="true"><circle cy="1.2" r="8" fill="#544A6E"/><circle cx="-1.2" r="6.2" fill="#766C8E"/><circle cx="-2.4" cy="-1.6" r="3.6" fill="#9A90AE"/></svg> Fumée : elle va du plus enfumé vers le moins enfumé</li>
+            <li><svg class="icone-legende" viewBox="-8 -8 16 16" aria-hidden="true"><circle r="7" fill="#141C33"/><g fill="#CFCBE8"><circle cx="-2" cy="1" r="2.1"/><circle cx="0.6" cy="-1" r="2.5"/><circle cx="2.5" cy="1.2" r="1.9"/></g></svg> Nœud enfumé (nuage)</li>
+            <li><svg class="icone-legende" viewBox="-8 -8 16 16" aria-hidden="true"><circle r="7" fill="#141C33"/><circle r="5.5" fill="#FF3D5E"/><path d="M-2.6,-2.6l5.2,5.2m0,-5.2l-5.2,5.2" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/></svg> Nœud bloqué : hachures jaunes, badge rouge</li>
+            <li><svg class="icone-legende" viewBox="-10 -10 20 20" aria-hidden="true"><rect x="-3" y="-9" width="6" height="18" rx="1.8" fill="#5B5480" stroke="#141C33" stroke-width="1.2"/><path d="M-2.4,-7l4.8,2.6M-2.4,-3.5l4.8,2.6M-2.4,0l4.8,2.6M-2.4,3.5l4.8,2.6" stroke="#FFC845" stroke-width="1"/></svg> Arête bloquée : écoutilles fermées</li>
+            <li><svg class="icone-legende" viewBox="-10 -14 20 18" aria-hidden="true"><path d="M-6,2C-6,-5 -1,-8 0,-12C2,-7 6,-5 6,2Z" fill="#E8453C"/><path d="M-4,2C-4,-3 -1,-5 0,-8C1.5,-5 4,-3 4,2Z" fill="#FF8A3D"/><path d="M-2,2C-2,-1 -0.5,-2 0,-4C1,-2 2,-1 2,2Z" fill="#FFC845"/></svg> Nœud en feu (flammes)</li>
+            <li><svg class="icone-legende" viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0,0L9.4,-3.4A10,10 0 0 1 9.4,3.4Z" fill="#FF3D5E" opacity="0.5"/><circle r="3.5" fill="#FF3D5E"/><circle cx="-1" cy="-1" r="1.2" fill="#FFFFFF"/></svg> Alarme : la station luit en rouge, gyrophares sur ses carrefours</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <div class="barre" aria-label="Statistiques">
+      <div class="cartouche"><span id="nb-presents" class="valeur">–</span><span class="libelle">Présents</span></div>
+      <div class="cartouche"><span id="nb-sauves" class="valeur">0</span><span class="libelle">Sauvés</span></div>
+      <div class="cartouche"><span id="nb-pieges" class="valeur">0</span><span class="libelle">Piégés</span></div>
+      <div class="cartouche"><span id="duree-evacuation" class="valeur">–</span><span class="libelle">Durée d'évacuation</span></div>
+    </div>
+  </header>
+
+  <!-- En haut à droite : la courbe « Encore à bord », repliée dans son bouton (simulation.js). -->
+  <button id="ouvrir-courbe" class="violet bouton-courbe" type="button" aria-expanded="false" aria-controls="panneau-courbe">
+    <svg id="mini-courbe" viewBox="0 0 64 24" aria-hidden="true"></svg>Courbe
+  </button>
+  <aside id="panneau-courbe" class="hud-panneau courbe" aria-label="Personnes encore à bord" hidden>
+    <h2>Encore à bord</h2>
+    <svg viewBox="0 0 260 120" class="courbe-svg" aria-hidden="true">
+      <path d="M14,104 H252 M14,104 V12" stroke="#3E6BFF" stroke-width="2.5" fill="none"/>
+      <path d="M14,6 l-5,8 h10z" fill="#3E6BFF"/>
+      <g id="courbe-donnees"></g>
+    </svg>
+    <p class="legende"><span class="trait blanc"></span>à bord <span class="trait cyan"></span>sauvés</p>
+    <!-- le détail du dernier pas de simulation, une information par ligne (simulation.js) -->
+    <dl class="details-simulation">
+      <div><dt>Temps écoulé</dt><dd id="det-temps">–</dd></div>
+      <div><dt>Arrivés</dt><dd id="det-arrives">–</dd></div>
+      <div><dt>Repartis</dt><dd id="det-repartis">–</dd></div>
+      <div><dt>Dans un nœud</dt><dd id="det-noeud">–</dd></div>
+      <div class="retrait"><dt>dont en visite</dt><dd id="det-visite">–</dd></div>
+      <div><dt>En marche</dt><dd id="det-marche">–</dd></div>
+      <div><dt>En attente d'une place</dt><dd id="det-attente">–</dd></div>
+    </dl>
   </aside>
 
-  <!-- La légende, ouverte par le bouton « ? ». -->
-  <aside id="legende" class="tiroir tiroir-legende" aria-label="Légende" hidden>
-    <h2>Légende</h2>
-    <ul>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4" fill="#3A32A8"></rect><rect x="4.5" y="7.5" width="15" height="9" rx="2.5" fill="#7A5A8E"></rect><circle cx="9" cy="9.5" r="1.4" fill="#0E0B2E" stroke="#D8D3FF"></circle></svg> Module : une pièce, à la taille de sa capacité</li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#3A32A8"></circle><circle cx="12" cy="12" r="6.5" fill="#7A5A8E"></circle></svg> Carrefour : un moyeu</li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#FFC845"></circle><circle cx="12" cy="12" r="6" fill="#7A5A8E"></circle><rect x="18" y="9" width="3" height="6" rx="1" fill="#0B0926"></rect></svg> Sas : porte étanche et anneau d'amarrage</li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="7" width="22" height="10" fill="#3A32A8"></rect><rect x="1" y="9" width="22" height="6" fill="#7A5A8E"></rect></svg> Couloir, large selon sa capacité</li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="7" width="22" height="10" fill="#3A32A8"></rect><path d="M6 9.5H18M6 14.5H18M8 9.5V14.5M11 9.5V14.5M14 9.5V14.5M17 9.5V14.5" stroke="#FFC845" stroke-width="1.5"></path></svg> Échelle : interdit aux fauteuils</li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="6" width="22" height="12" fill="#2A2380"></rect><rect x="5" y="5" width="2.5" height="14" fill="#3A32A8"></rect><rect x="15" y="5" width="2.5" height="14" fill="#3A32A8"></rect><circle cx="11" cy="12" r="2.5" fill="#57E1FF"></circle></svg> Tunnel entre stations</li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4" fill="#E8E5FF"></circle><rect x="8" y="10.5" width="8" height="8" rx="3" fill="#E8E5FF"></rect><rect x="9" y="17" width="2.5" height="5" fill="#B9B3F0"></rect><rect x="12.5" y="17" width="2.5" height="5" fill="#B9B3F0"></rect><ellipse cx="13" cy="7" rx="2.6" ry="1.8" fill="#2F2890"></ellipse></svg> Visiteur</li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="16" r="5" fill="none" stroke="#FFC845" stroke-width="2"></circle><circle cx="10" cy="5" r="3.5" fill="#E8E5FF"></circle><rect x="7.5" y="8" width="6" height="6.5" rx="2.4" fill="#E8E5FF"></rect></svg> Visiteur en fauteuil</li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="4" fill="#E8E5FF"></circle><rect x="8" y="16" width="8" height="7" rx="3" fill="#E8E5FF"></rect><path d="M8 6L12 1L16 6Z" fill="#57E1FF"></path></svg> Personne qui évacue</li>
-      <li class="titre-legende">Occupation τ (le remplissage monte avec τ)</li>
-      <li><span class="pastille niveau-1"></span> 1 : τ &lt; 0,2</li>
-      <li><span class="pastille niveau-2"></span> 2 : 0,2 ≤ τ &lt; 0,4</li>
-      <li><span class="pastille niveau-3"></span> 3 : 0,4 ≤ τ &lt; 0,6</li>
-      <li><span class="pastille niveau-4"></span> 4 : 0,6 ≤ τ &lt; 0,8</li>
-      <li><span class="pastille niveau-5"></span> 5 : τ ≥ 0,8, ou file d'attente</li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="7" width="14" height="10" rx="3" fill="#D73027"></rect><rect x="2" y="4" width="20" height="16" rx="5" fill="none" stroke="#F4F2FF" stroke-width="2"></rect></svg> Nœud plein (anneau qui pulse)</li>
-      <li class="titre-legende">Incendie</li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="13" r="6" fill="#6B4E5E"></circle><circle cx="15" cy="11" r="7" fill="#9A90AE"></circle><circle cx="13" cy="9" r="3.5" fill="#C4BFDA"></circle></svg> Fumée réelle (plus sombre près du feu)</li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#0B0926"></circle><circle cx="9" cy="13" r="3.5" fill="#CFCBE8"></circle><circle cx="13" cy="10.5" r="4.2" fill="#CFCBE8"></circle><circle cx="16" cy="13.5" r="3" fill="#CFCBE8"></circle></svg> Nœud enfumé</li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#FF3D5E"></circle><path d="M7.5 7.5L16.5 16.5M16.5 7.5L7.5 16.5" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"></path></svg> Bloqué : écoutilles fermées et hachurées</li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C15 7 19 9 19 15A7 7 0 0 1 5 15C5 11 8 9 9 6C10 9 11 9 12 2Z" fill="#E8453C"></path><path d="M12 9C14 12 16 13 16 16A4 4 0 0 1 8 16C8 13 11 12 12 9Z" fill="#FF8A3D"></path><path d="M12 13C13 14.5 14 15 14 16.5A2 2 0 0 1 10 16.5C10 15 11 14.5 12 13Z" fill="#FFC845"></path></svg> Départ du feu</li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="5" fill="none" stroke="#FF3D5E" stroke-width="2.5"></rect><circle cx="12" cy="12" r="3" fill="#FF3D5E"></circle></svg> Alarme : lumière rouge et gyrophares</li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7L9 12L4 17M12 7L17 12L12 17" stroke="#57E1FF" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg> Chemin d'évacuation</li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L22 20H2Z" fill="#FF3D5E"></path><path d="M12 9V14M12 16.5V17" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"></path></svg> Piégé : sans issue</li>
-    </ul>
-  </aside>
+  <p id="message" class="message" role="status"></p>
+  <div id="infobulle" hidden></div>
 
-  <!-- En bas à gauche : la caméra (boutons créés par camera.js, un par station). -->
-  <div id="camera" class="camera" role="group" aria-label="Caméra"></div>
-
-  <!-- Au centre en bas : la barre de lecture. -->
-  <div class="commandes" role="toolbar" aria-label="Lecture de la simulation">
-    <button id="sim-lecture" class="pilule pilule-principale" type="button">▶ Lecture</button>
-    <button id="sim-pas" class="pilule" type="button" title="Jouer 1 pas (→)">1 pas</button>
-    <button id="sim-recommencer" class="pilule" type="button" title="Recommencer (R)" aria-label="Recommencer">↻</button>
-    <label class="pilule pilule-champ">Vitesse
-      <select id="sim-vitesse">
+  <footer class="barre barre-bas">
+    <button id="lancer" class="jaune" type="button">Lancer</button>
+    <button id="un-pas" class="jaune minuscule" type="button">1 pas</button>
+    <button id="recommencer" class="jaune carre" type="button" aria-label="Recommencer">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M20 3v6h-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <button id="allumer-feu" class="orange" type="button">Allumer un feu</button>
+    <label class="cartouche"><span class="libelle">Vitesse</span>
+      <select id="vitesse" class="valeur choix">
         <option value="1">1 pas/s</option>
         <option value="2">2 pas/s</option>
         <option value="5" selected>5 pas/s</option>
@@ -286,44 +193,24 @@
         <option value="20">20 pas/s</option>
       </select>
     </label>
-    <label class="pilule pilule-champ curseur">Affluence
-      <input id="sim-arrivees" type="range" value="30" min="0" max="60" step="5">
-      <span id="sim-arrivees-valeur">30/min</span>
+    <label class="cartouche"><span class="libelle">Affluence</span><span class="valeur curseur"><input id="affluence" type="range" min="0" max="60" step="5" value="30"> <span id="affluence-valeur">30/min</span></span></label>
+    <label class="cartouche" title="Part de visiteurs en fauteuil, prise en compte au départ et à « Recommencer »"><span class="libelle">Fauteuils</span>
+      <select id="fauteuils" class="valeur choix">
+        <option value="0">0 %</option>
+        <option value="0.1" selected>10 %</option>
+        <option value="0.2">20 %</option>
+        <option value="0.3">30 %</option>
+        <option value="0.5">50 %</option>
+      </select>
     </label>
-    <label class="pilule pilule-champ" title="Part des visiteurs en fauteuil, prise en compte au départ et à « Recommencer »">Fauteuils
-      <input id="sim-pmr" type="number" value="0.1" min="0" max="1" step="0.1">
-    </label>
-    <span id="sim-horloge" class="horloge" aria-label="Temps simulé">0 s</span>
-    <button id="inc-allumer" class="pilule pilule-feu" type="button" aria-pressed="false">Allumer un feu</button>
-  </div>
+  </footer>
 
-  <!-- En bas à droite : la courbe, repliée dans son bouton. -->
-  <div class="coin-courbe">
-    <figure id="tiroir-courbe" class="tiroir tiroir-courbe" hidden>
-      <figcaption>Personnes encore à bord</figcaption>
-      <svg id="courbe" role="img" aria-label="Courbe des personnes encore à bord au fil du temps"></svg>
-      <ul class="legende-courbe">
-        <li><span class="trait-courbe reseau"></span> dans tout le réseau</li>
-        <li><span class="trait-courbe station"></span> dans la station en feu, depuis l'alarme</li>
-      </ul>
-    </figure>
-    <button id="ouvrir-courbe" class="pilule" type="button" aria-expanded="false" aria-controls="tiroir-courbe">
-      <svg id="mini-courbe" viewBox="0 0 64 24" aria-hidden="true"></svg>
-      Courbe
-    </button>
-  </div>
-
-  <script src="vendor/cytoscape.min.js"></script>
-  <script src="dessin.js"></script>
-  <script src="decor.js"></script>
-  <script src="station.js"></script>
-  <script src="camera.js"></script>
-  <script src="agents.js"></script>
-  <script src="fumee.js"></script>
-  <script src="marques.js"></script>
-  <script src="indicateurs.js"></script>
-  <script src="outils.js"></script>
+  <script src="iso.js"></script>
+  <script src="stations.js"></script>
+  <script src="scene.js"></script>
+  <script src="planetes.js"></script>
   <script src="simulation.js"></script>
+  <script src="outils.js"></script>
   <script src="page.js"></script>
 </body>
 </html>
