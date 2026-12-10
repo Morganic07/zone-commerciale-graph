@@ -70,6 +70,63 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
   to { opacity: var(--o); }
 }
 
+/* ---------- le décor du fond : planètes, météorite, étoiles filantes ---------- */
+/* par-dessus le ciel et sous la scène ; il ne reçoit jamais la souris */
+#decor-fond { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+/* les planètes flottent doucement, en se balançant un peu, chacune à son rythme (--ampleur).
+   Pour qu'elles se fondent dans le ciel : un halo de la couleur du ciel, et une ombre côté opposé
+   à la lumière (qui vient d'en haut à gauche, comme sur les stations) ; l'ombre a la forme de la
+   planète (le masque est l'image elle-même). */
+.planete { position: absolute; animation: flotter ease-in-out infinite alternate; --ampleur: 12px; --balancement: 5deg; }
+.planete img { display: block; width: 100%; height: auto; }
+.planete::after { content: ""; position: absolute; inset: 0; background: linear-gradient(135deg, transparent 40%, rgba(20, 28, 51, 0.55)); -webkit-mask: var(--forme) center / 100% 100% no-repeat; mask: var(--forme) center / 100% 100% no-repeat; }
+/* la verte est lointaine : petite, coupée par le bord gauche, ternie, bleuie par la distance,
+   un peu floue, et elle bouge à peine */
+.planete-verte {
+  width: 140px; left: -46px; bottom: 23%;
+  opacity: 0.85;
+  filter: saturate(0.65) brightness(0.82) sepia(0.12) hue-rotate(15deg) blur(0.5px) drop-shadow(0 0 16px rgba(62, 107, 255, 0.3));
+  animation-duration: 16s; --ampleur: 5px; --balancement: 2deg;
+  --forme: url("images/planete-verte.png");
+}
+.planete-rose {
+  width: 150px; right: 3.5%; top: 47%;
+  filter: saturate(0.9) brightness(0.92) drop-shadow(0 0 22px rgba(126, 64, 127, 0.45));
+  animation-duration: 7s; animation-delay: -3s;
+  --forme: url("images/planete-rose.png");
+}
+@keyframes flotter {
+  from { transform: translateY(calc(-1 * var(--ampleur))) rotate(calc(-1 * var(--balancement))); }
+  to { transform: translateY(var(--ampleur)) rotate(var(--balancement)); }
+}
+/* la météorite traverse le ciel du haut à droite vers le bas à gauche, puis disparaît
+   jusqu'à son prochain passage (toutes les 28 s) */
+.meteore { position: absolute; width: 130px; height: auto; top: -18%; left: 100%; opacity: 0; animation: meteore 28s linear 5s infinite; }
+@keyframes meteore {
+  0% { transform: translate(0, 0); opacity: 0; }
+  1% { opacity: 1; }
+  15% { transform: translate(-80vw, 75vh); opacity: 1; }
+  16%, 100% { transform: translate(-80vw, 75vh); opacity: 0; }
+}
+/* une étoile filante : un trait clair, la tête à gauche, qui file vers le bas à gauche et s'éteint
+   (planetes.js en lance une de temps en temps) */
+.etoile-filante {
+  position: absolute;
+  width: var(--longueur);
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #FFFFFF, rgba(201, 195, 250, 0.5) 30%, rgba(201, 195, 250, 0));
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.5);
+  transform-origin: left center;
+  opacity: 0;
+  animation: filer ease-out forwards;
+}
+@keyframes filer {
+  0% { transform: translate(0, 0) rotate(-35deg); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translate(-300px, 210px) rotate(-35deg); opacity: 0; }
+}
+
 /* ---------- la scène ---------- */
 .plan { position: fixed; inset: 92px 40px 150px 40px; }
 
@@ -118,7 +175,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
    l'occupation ou surlignée par un outil */
 .arete-graphe.non-pmr { stroke-dasharray: 0.1 5.5; stroke-width: 3.2; }
 .arete-graphe.non-pmr.chemin, .arete-graphe.non-pmr.arc-choisi { stroke-width: 4.5; stroke-dasharray: 0.1 7; }
-/* arête bloquée par la fumée : en tirets (et une barrière en son milieu, dessinée par simulation.js) */
+/* arête bloquée par la fumée : en tirets (et une écoutille fermée à chaque bout, dessinées par simulation.js) */
 .arete-graphe.bloquee { stroke-dasharray: 4 4; }
 /* navigation : ce qui n'est plus praticable s'estompe ; le nœud choisi est cerclé de blanc */
 .noeud-graphe.hors-nav, .arete-graphe.hors-nav { opacity: 0.15; }
@@ -128,30 +185,22 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 .arete-graphe.chemin, .arete-graphe.arc-choisi { stroke: #FFFFFF; stroke-width: 4.5; }
 .noeud-graphe.chemin .forme { stroke: #FFFFFF; stroke-width: 3; }
 
-/* fumée et feu, dans le calque « dynamique » de chaque station */
-.fumee { fill: #B8B4CF; }
-.anneau-enfume { fill: none; stroke: #C9C3FA; stroke-width: 1.6; stroke-dasharray: 3 3; }
-.anneau-bloque { fill: none; stroke: #FFFFFF; stroke-width: 1.6; }
-.barriere { stroke: #FFFFFF; stroke-width: 3; stroke-linecap: round; }
-.flamme { animation: flamme 0.9s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center bottom; }
-@keyframes flamme {
-  from { transform: scale(0.9); }
-  to { transform: scale(1.1); }
-}
-/* une station en feu luit en orange derrière elle */
-.lueur-feu { animation: lueur-feu 1.6s ease-in-out infinite alternate; }
-@keyframes lueur-feu {
-  from { opacity: 0.45; }
+/* l'incendie : la fumée, les flammes et les gyrophares sont dessinés par simulation.js (calque
+   « incendie », au-dessus des stations) ; les écoutilles fermées et les pictogrammes de statut,
+   dans le calque « dynamique » de chaque station. Pendant l'alarme, une lumière rouge respire
+   derrière la station en feu, et un liseré rouge l'entoure. */
+.lueur-alarme { animation: lueur-alarme 1s ease-in-out infinite alternate; }
+@keyframes lueur-alarme {
+  from { opacity: 0.35; }
   to { opacity: 1; }
 }
+.station.en-alarme { filter: drop-shadow(0 0 3px #FF3D5E) drop-shadow(0 0 9px rgba(255, 61, 94, 0.6)); }
 
-/* visiteurs : dans les stations, visibles en coupe seulement ; dans les tunnels, des lueurs toujours visibles */
-.visiteurs-dedans { fill: #FFFFFF; display: none; opacity: var(--coupe, 0); }
+/* visiteurs : des astronautes (simulation.js). Dans les stations, visibles en coupe seulement ;
+   dans les tunnels, toujours visibles, sur une lueur cyan */
+.visiteurs-dedans { display: none; opacity: var(--coupe, 0); }
 #scene.en-coupe .visiteurs-dedans { display: inline; }
-.visiteurs-tunnels { fill: #FFFFFF; }
 .visiteurs-tunnels .halo { fill: var(--cyan); opacity: 0.35; }
-/* en fauteuil : rose-violet clair (palette du décor), pour se distinguer d'un coup d'œil des points blancs */
-.visiteurs-dedans .fauteuil, .visiteurs-tunnels .fauteuil { fill: #E8C3E6; }
 
 /* ---------- noms des stations et panneaux ---------- */
 /* les noms des stations sont cliquables, alors que le reste du calque des repères laisse passer la souris */
@@ -178,17 +227,17 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
   padding: 10px 14px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14);
 }
-/* en haut : la vue à gauche ; les statistiques à droite, collées à la courbe « Encore à bord »
-   (la courbe occupe 260 px à 40 px du bord, ses équerres débordent de 10 px, puis 14 px d'écart) */
+/* en haut : les boutons à gauche ; les statistiques à droite, à la place qu'elles avaient à côté
+   de la courbe « Encore à bord » (260 px à 40 px du bord, équerres de 10 px, puis 14 px d'écart) :
+   la courbe, repliée dans son bouton, s'ouvre en dessous */
 .haut { position: fixed; top: 20px; left: 64px; right: 324px; display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
 /* la boîte de l'en-tête couvre toute la largeur et toute la hauteur de son contenu (tiroir compris) :
    elle laisse passer la souris vers la scène, seuls ses barres, boutons et tiroirs la captent */
 .haut, .colonne-gauche { pointer-events: none; }
 .haut > .barre, .colonne-gauche > * { pointer-events: auto; }
-/* sous « Mode graphe » : Outils, Réglages et ?, sur la même largeur que la barre du dessus
-   (la grille donne à ses lignes la largeur de la plus large ; les trois boutons se la partagent) */
+/* les boutons Outils, Incendie, Légende et Graphe, puis le tiroir ouvert, sur la même largeur
+   (la grille donne à ses lignes la largeur de la plus large) */
 .colonne-gauche { display: grid; gap: 12px; }
-.colonne-gauche .bascule { flex: 1; justify-content: space-between; }
 .haut .barre { position: static; }
 .barre-bas { bottom: 20px; left: 32px; right: 32px; padding: 12px 18px; gap: 18px; }
 
@@ -222,11 +271,6 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 .choix { background: transparent; border: 0; color: var(--cyan); cursor: pointer; padding: 0 2px; }
 .choix option { background: var(--nuit); color: var(--lavande); }
 
-/* bascule « Mode graphe » : un cartouche cliquable, la valeur passe au cyan quand il est actif */
-.bascule { border: 0; color: inherit; cursor: pointer; }
-.bascule:hover { background: #26335C; }
-.bascule .valeur { color: #9C95E6; }
-.bascule[aria-pressed="true"] .valeur { color: var(--cyan); }
 
 /* ---------- boutons ---------- */
 .jaune, .orange, .violet {
@@ -255,11 +299,18 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 .barre-bas .cartouche { margin-left: auto; }
 .barre-bas .cartouche ~ .cartouche { margin-left: 0; }
 
-/* trois colonnes égales, réglées sur le bouton le plus large */
-.coin { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-/* fond violet à 50 %, comme les barres ; le texte reste plein ; plein quand son tiroir est ouvert */
-.coin .violet { background: rgba(126, 64, 127, 0.5); }
-.coin .violet[aria-expanded="true"] { background: var(--violet); box-shadow: inset 0 0 0 2px var(--cyan); }
+/* trois colonnes égales, réglées sur le bouton le plus large, puis le petit bouton « Graphe » */
+.coin { display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 10px; }
+/* fond violet à 50 %, comme les barres ; le texte reste plein ; plein quand son tiroir est ouvert
+   (ou, pour « Graphe » et « Courbe », quand il est actif) */
+.coin .violet, .bouton-courbe { background: rgba(126, 64, 127, 0.5); }
+.coin .violet[aria-expanded="true"], .coin .violet[aria-pressed="true"], .bouton-courbe[aria-expanded="true"] { background: var(--violet); box-shadow: inset 0 0 0 2px var(--cyan); }
+/* « Graphe » : plus petit que les autres ; son voyant s'allume en cyan quand le mode est actif */
+.bascule-graphe { display: flex; align-items: center; gap: 7px; font-size: 11px; padding: 0 10px; }
+.voyant { width: 8px; height: 8px; border-radius: 50%; background: transparent; box-shadow: inset 0 0 0 1.5px #C9C3FA; }
+.bascule-graphe[aria-pressed="true"] .voyant { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
+/* un texte lu par les lecteurs d'écran, mais pas affiché */
+.lecteur-seul { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* ---------- tiroirs ---------- */
 /* sous les boutons, à leur largeur ; ils défilent s'ils sont plus hauts que l'écran.
@@ -328,21 +379,18 @@ code { color: #FFFFFF; }
 .pastille-legende.trait-cyan { height: 3px; border-radius: 2px; background: var(--cyan); }
 .pastille-legende.pointilles { height: 3px; border-radius: 0; background: radial-gradient(circle, var(--cyan) 1.4px, transparent 1.6px) 0 50% / 5px 3px repeat-x; }
 .pastille-legende.trait-blanc { height: 4px; border-radius: 2px; background: #FFFFFF; }
-.pastille-legende.visiteur { width: 6px; height: 6px; background: #FFFFFF; margin: 0 4px; }
-.pastille-legende.visiteur.fauteuil { border-radius: 0; background: #E8C3E6; }
+/* les icônes de la légende dessinées en SVG (astronautes, incendie) */
+.icone-legende { flex: none; width: 18px; height: 18px; }
 .pastille-legende.plein { background: var(--jaune); box-shadow: 0 0 0 2px var(--nuit), 0 0 0 4px var(--jaune); width: 10px; height: 10px; margin: 2px; }
-.pastille-legende.fumee { background: #B8B4CF; opacity: 0.6; }
-.pastille-legende.enfume { border: 1.6px dashed #C9C3FA; }
-.pastille-legende.bloque { border: 1.6px solid #FFFFFF; box-shadow: 0 0 0 2px var(--nuit), 0 0 0 3.6px #FFFFFF; width: 10px; height: 10px; margin: 2px; }
-.pastille-legende.feu { background: var(--orange); }
-/* arête bloquée : trait en tirets, barré en son milieu d'une barre blanche, comme sur le graphe */
-.pastille-legende.barriere { position: relative; height: 3px; border-radius: 0; background: repeating-linear-gradient(90deg, var(--cyan) 0 4px, transparent 4px 8px); }
-.pastille-legende.barriere::after { content: ""; position: absolute; left: 50%; top: -5px; width: 3px; height: 13px; margin-left: -1.5px; border-radius: 2px; background: #FFFFFF; transform: rotate(20deg); }
 
 /* ---------- panneau « Encore à bord » ---------- */
+/* son bouton, en haut à droite : une mini-courbe qui suit la simulation, et « Courbe » */
+.bouton-courbe { position: fixed; top: 20px; right: 40px; display: flex; align-items: center; gap: 10px; }
+#mini-courbe { width: 48px; height: 18px; }
+/* le panneau s'ouvre sous son bouton */
 .hud-panneau {
   position: fixed;
-  top: 28px;
+  top: 84px;
   right: 40px;
   width: 260px;
   padding: 14px 16px 12px;
@@ -411,6 +459,9 @@ code { color: #FFFFFF; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #ciel *, .flamme, .lueur-feu { animation: none !important; }
+  #ciel *, .lueur-alarme { animation: none !important; }
   #ciel .respire, #ciel .scintille { opacity: var(--o); }
+  /* le décor du fond reste immobile : planètes figées, ni météorite ni étoiles filantes */
+  #decor-fond * { animation: none !important; }
+  .meteore, #etoiles-filantes { display: none; }
 }

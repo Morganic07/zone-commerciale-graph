@@ -1,0 +1,31 @@
+{
+  "description": "Relation de propriété R ⊆ P × C de la partie 4 de la consigne : pour chaque station, ses propriétaires et leurs parts en pourcentage (somme 100). Douze stations en orbite, dont les trois simulées (A, B, C). Les parts sont fictives ; elles ont été choisies pour que chaque question de la partie 4 ait une réponse non triviale (voir le rapport, partie 6).",
+  "proprietaires": [
+    {"id": "NASA", "nom": "NASA", "type": "agence"},
+    {"id": "ESA", "nom": "ESA", "type": "agence"},
+    {"id": "JAXA", "nom": "JAXA", "type": "agence"},
+    {"id": "CSA", "nom": "CSA", "type": "agence"},
+    {"id": "Roscosmos", "nom": "Roscosmos", "type": "agence"},
+    {"id": "ISRO", "nom": "ISRO", "type": "agence"},
+    {"id": "CNSA", "nom": "CNSA", "type": "agence"},
+    {"id": "Orbitis", "nom": "Orbitis", "type": "opérateur privé"},
+    {"id": "Kosmotel", "nom": "Kosmotel", "type": "opérateur privé"},
+    {"id": "NovaDock", "nom": "NovaDock", "type": "opérateur privé"},
+    {"id": "Helios", "nom": "Helios Orbital", "type": "opérateur privé"},
+    {"id": "Sinorbit", "nom": "Sinorbit", "type": "opérateur privé"}
+  ],
+  "stations": [
+    {"id": "A", "parts": {"NASA": 55, "ESA": 25, "CSA": 20}},
+    {"id": "B", "parts": {"ESA": 60, "JAXA": 25, "NASA": 15}},
+    {"id": "C", "parts": {"JAXA": 65, "ESA": 35}},
+    {"id": "D", "parts": {"Orbitis": 70, "NASA": 30}},
+    {"id": "E", "parts": {"Kosmotel": 60, "Orbitis": 40}},
+    {"id": "F", "parts": {"NovaDock": 70, "Kosmotel": 15, "Roscosmos": 15}},
+    {"id": "G", "parts": {"Roscosmos": 75, "ISRO": 25}},
+    {"id": "H", "parts": {"ISRO": 55, "Roscosmos": 45}},
+    {"id": "I", "parts": {"ISRO": 100}},
+    {"id": "J", "parts": {"Helios": 60, "JAXA": 40}},
+    {"id": "K", "parts": {"CNSA": 100}},
+    {"id": "L", "parts": {"CNSA": 65, "Sinorbit": 35}}
+  ]
+}

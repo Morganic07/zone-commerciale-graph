@@ -33,19 +33,24 @@ après une modification d'un fichier, il suffit de recharger la page.
 ## Démonstration
 
 1. **Voir les stations.** Zoomez à la molette sur une station : sa coque s'efface et son graphe
-   apparaît (modules, carrefours, sas). « Mode graphe » ouvre toutes les stations d'un coup. Glissez
-   le fond pour déplacer la vue, une station pour la déplacer ; cliquez sur le nom d'une station pour
-   son panneau d'information.
+   apparaît (modules, carrefours, sas). Le bouton « Graphe » (en haut à gauche) ouvre toutes les
+   stations d'un coup. Glissez le fond pour déplacer la vue, une station pour la déplacer ; cliquez
+   sur le nom d'une station pour son panneau d'information.
 2. **Une journée calme.** Réglez l'affluence vers 10 par minute, la vitesse à 20 pas/s, puis
-   « Lancer ». Les visiteurs arrivent par les sas, circulent dans les tunnels (lueurs), visitent des
-   modules et repartent. La barre du haut, la courbe « Encore à bord » et les panneaux suivent ; en
-   coupe, chaque nœud prend la couleur de son occupation, du cyan (vide) au jaune (plein).
+   « Lancer ». Les visiteurs, des astronautes (assis dans un fauteuil roulant pour les personnes à
+   mobilité réduite), arrivent par les sas, circulent dans les tunnels (sur une lueur cyan), visitent
+   des modules et repartent ; dans les stations, on les voit en coupe. La barre du haut, la courbe
+   « Encore à bord » (bouton « Courbe », en haut à droite) et les panneaux suivent ; en coupe,
+   chaque nœud prend la couleur de son occupation, du cyan (vide) au jaune (plein).
 3. **L'affluence au maximum.** Poussez l'affluence à 60 par minute : les nœuds jaunissent, des files
    se forment au bout des arêtes saturées.
 4. **Un feu près d'un sas.** « Allumer un feu », puis cliquez sur un nœud voisin d'un sas (A2, par
-   exemple). La station luit en orange ; la fumée s'étend (halos gris), les capteurs la détectent, les
-   nœuds enfumés puis bloqués se marquent, et les occupants évacuent vers le sas le plus proche
-   (triangles). La barre du haut donne les sauvés, les piégés, puis la durée de l'évacuation.
+   exemple). Les flammes montent du nœud ; la fumée se diffuse en bouffées, du nœud le plus enfumé
+   vers les moins enfumés. Quand un capteur la détecte, l'alarme se déclenche : la station luit en
+   rouge et des gyrophares tournent sur ses carrefours. Les nœuds enfumés (nuage) puis bloqués
+   (hachures, badge rouge) se marquent, les écoutilles des arêtes bloquées se ferment, et les
+   occupants évacuent vers le sas le plus proche (flèche cyan au-dessus de la tête). La barre du
+   haut donne les sauvés, les piégés, puis la durée de l'évacuation.
    « Recommencer » éteint le feu et repart d'une station vide.
 
 Les outils des algorithmes (navigation, comparaison des trois chemins, évacuation) sont

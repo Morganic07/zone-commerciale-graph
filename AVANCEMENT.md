@@ -104,15 +104,15 @@ Une story par question de la consigne (§ 4) :
 | 8.4 | Q3 — points d'articulation de G_P et leur interprétation |
 | 8.5 | Q4 — G⃗_P, son graphe réduit, acyclicité, sources, puits, chaînes de contrôle |
 
-- [ ] **8.1 Jeu de données des propriétaires.** `epic8_proprietes/donnees/proprietaires.json` : une douzaine de stations (dont A, B et C), des agences spatiales et des opérateurs privés, les parts en pourcentage. Le fichier est relu à la main, pas validé par du code. Une notice dans `epic9_rapport/` explique comment il a été construit.
+- [x] **8.1 Jeu de données des propriétaires.** `epic8_proprietes/donnees/proprietaires.json` : une douzaine de stations (dont A, B et C), des agences spatiales et des opérateurs privés, les parts en pourcentage. Le fichier est relu à la main, pas validé par du code. Une notice dans `epic9_rapport/` explique comment il a été construit.
   *Critère :* les parts de chaque station font 100 % ; le fichier donne une réponse intéressante à chaque question (`PLAN.md` § 7) : au moins une station articulation et un propriétaire articulation dans G_P, et dans G⃗_P au moins une composante fortement connexe de plus d'un sommet et une chaîne de contrôle de longueur au moins 3.
-- [ ] **8.2 Q1 — Connexité de G_P.** Construire G_P (une arête entre deux stations qui ont un propriétaire en commun), le dessiner, dire s'il est connexe et donner ses composantes connexes.
+- [x] **8.2 Q1 — Connexité de G_P.** Construire G_P (une arête entre deux stations qui ont un propriétaire en commun), le dessiner, dire s'il est connexe et donner ses composantes connexes.
   *Critère :* la réponse est justifiée sur les données (dessin de G_P à l'appui) ; les composantes sont vérifiées, à la main ou par le script.
-- [ ] **8.3 Q2 — Clique et borne.** Démontrer que les stations d'un même propriétaire forment une clique dans G_P, en déduire la borne `|E_P| ≤ Σ_p C(k_p, 2)` (k_p = nombre de stations du propriétaire p) et l'appliquer au fichier.
+- [x] **8.3 Q2 — Clique et borne.** Démontrer que les stations d'un même propriétaire forment une clique dans G_P, en déduire la borne `|E_P| ≤ Σ_p C(k_p, 2)` (k_p = nombre de stations du propriétaire p) et l'appliquer au fichier.
   *Critère :* la preuve est complète ; elle explique pourquoi la borne est une inégalité et non une égalité (deux propriétaires peuvent produire la même arête) ; le nombre réel d'arêtes de G_P est comparé à la borne.
-- [ ] **8.4 Q3 — Points d'articulation.** Les stations articulation de G_P, puis les propriétaires articulation, dans le graphe biparti propriétaires–stations (`PLAN.md` § 7) ; dire ce que la disparition de chacun scinde.
+- [x] **8.4 Q3 — Points d'articulation.** Les stations articulation de G_P, puis les propriétaires articulation, dans le graphe biparti propriétaires–stations (`PLAN.md` § 7) ; dire ce que la disparition de chacun scinde.
   *Critère :* chaque articulation est trouvée et interprétée en une phrase ; la liste est vérifiée, à la main ou par le script.
-- [ ] **8.5 Q4 — G⃗_P et graphe réduit.** Construire G⃗_P (arc c1 → c2 si le propriétaire majoritaire de c1, strictement plus de 50 %, a une part dans c2 ; pas d'arc d'une station vers elle-même), ses composantes fortement connexes, puis son graphe réduit. Dire s'il est acyclique et décrire sa structure : sources, puits, chaînes de contrôle.
+- [x] **8.5 Q4 — G⃗_P et graphe réduit.** Construire G⃗_P (arc c1 → c2 si le propriétaire majoritaire de c1, strictement plus de 50 %, a une part dans c2 ; pas d'arc d'une station vers elle-même), ses composantes fortement connexes, puis son graphe réduit. Dire s'il est acyclique et décrire sa structure : sources, puits, chaînes de contrôle.
   *Critère :* l'acyclicité du graphe réduit est justifiée par le théorème (elle est toujours vraie) ; les composantes, les sources, les puits et la plus longue chaîne de contrôle sont identifiés et vérifiés, à la main ou par le script.
 
 ## Epic 9 — Rapport
