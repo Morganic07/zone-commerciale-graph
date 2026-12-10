@@ -14,3 +14,20 @@ Notes à reprendre dans le rapport (story 9.2), au fil des décisions. Chaque é
 - la destination d'un visiteur est un lieu précis, un sas ou un module, et non une station abstraite : c'est ce lieu qu'on donne comme arrivée ;
 - le prolongement jusqu'à un module n'est pas demandé par la consigne ;
 - les trois critères, leurs fonctions de coût et leur complexité restent traités en entier.
+
+## Interface : un décor des pièces purement décoratif
+
+*Décision du 2026-12-07 (epic 7, itération 2 de l'interface).*
+
+**Ce qui est fait.** Dans la visionneuse, chaque module est dessiné comme une pièce vue
+de l'intérieur, et chaque passage comme un couloir. Ce qui vient des données : la
+surface de la pièce (capacité × surface par personne, `parametres.json`), la largeur du
+couloir (capacité / débit par mètre), l'échelle d'un couloir interdit aux fauteuils
+(`pmr`), le remplissage selon le taux d'occupation, la fumée et les statuts.
+
+**Ce qui ne vient pas des données.** Le mobilier des pièces (serre, laboratoire,
+observatoire, quartiers d'équipage, salon) est choisi d'après l'identifiant du nœud,
+toujours le même pour une pièce donnée. Le format imposé ne donne pas d'usage aux
+modules : ce décor ne dit rien du réseau et ne doit pas être lu comme une donnée. De
+même, les petits vaisseaux amarrés à certains sas, les panneaux solaires, les antennes
+et le ciel sont de l'habillage.

@@ -3,6 +3,10 @@ CLAUDE.md
 CLAUDE.local.md
 .claude/
 .mcp.json
+.playwright-mcp/
+
+# Environnement Python local
+.venv/
 
 # Secrets
 .env
