@@ -12,7 +12,7 @@ l'affichage.
 | `moteur/demande.py` | 5.2, 5.3 | arrivées, choix des modules, chemin de chaque visiteur (Dijkstra de l'epic 4), visites, départ |
 | `donnees/simulation.json` | 5.2 | durée des visites (60 à 600 s) et β = 1 |
 | `epic3_visionneuse/serveur/application.py` | 5.4, 5.5 | les routes `/api/simulation/...` |
-| `epic3_visionneuse/web/visionneuse.js` | 5.5 | lecture, pause, pas à pas, vitesse, couleurs |
+| `epic3_visionneuse/web/visionneuse.js` (depuis l'epic 7 : `simulation.js`) | 5.5 | lecture, pause, pas à pas, vitesse, couleurs |
 
 ---
 
@@ -295,6 +295,9 @@ L'état renvoyé (`etat_de_la_simulation`) contient, pour la page :
   et 1), de quoi le dessiner au bon endroit.
 
 ### Côté page (`epic3_visionneuse/web/visionneuse.js`)
+
+Depuis l'epic 7, cette logique est dans `epic3_visionneuse/web/simulation.js`, avec les mêmes
+fonctions (`basculerLecture`, `jouerUnPas`, `creerSimulation`…) ; seul le dessin a changé.
 
 - **Lecture / Pause** (`basculerLecture`) : un minuteur `setInterval` appelle
   `jouerUnPas` plusieurs fois par seconde, selon la vitesse choisie.

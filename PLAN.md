@@ -43,7 +43,7 @@ graph-satellites/
 │   └── tests/
 ├── epic3_visionneuse/
 │   ├── serveur/               FastAPI : expose le moteur à la page
-│   ├── web/                   page : index.html, JS, CSS, vendor/cytoscape.min.js
+│   ├── web/                   page : index.html, JS (iso, stations, scene, simulation, outils), CSS, vendor/ (police)
 │   └── tests/
 ├── epic4_algorithmes/
 │   ├── moteur/
@@ -67,13 +67,13 @@ graph-satellites/
 **Stack.** Choix issu de la recherche d'antériorité.
 - **Python ≥ 3.11.** Dépendances d'exécution : `fastapi`, `uvicorn`. Dépendances de test : `pytest`, `httpx` (pour le client de test FastAPI), `networkx`, `ruff`. `mypy` a été retiré le 2026-11-24, avec les annotations de type, jugées illisibles pour un débutant (décision de l'utilisateur).
 - **`networkx` ne sert qu'aux tests**, comme oracle : il vérifie nos propres résultats. Un test garantit qu'aucun dossier `epic*/moteur/` ne l'importe. Seule exception : le script d'aide facultatif de la partie 4 (§ 7), qui n'est ni du moteur ni de l'application.
-- **Page.** Cytoscape.js (MIT), copié dans `epic3_visionneuse/web/vendor/`, sans npm ni étape de compilation. Ses nœuds composés représentent directement les macro-nœuds. Les agents sont dessinés sur un calque `<canvas>` écrit par nos soins, superposé à Cytoscape.
+- **Page.** Du JavaScript sans bibliothèque, sans npm ni étape de compilation. Jusqu'à l'epic 6, Cytoscape.js (MIT) dessinait le graphe, ses nœuds composés représentant les macro-nœuds, avec les agents sur un calque `<canvas>`. Depuis l'epic 7 (2026-12-10), un petit moteur isométrique écrit par nos soins (`web/iso.js`) dessine les stations en SVG à partir de leur plan, avec leur graphe et les visiteurs ; Cytoscape est retiré. Voir `epic7_interface/DESIGN.md`.
 - **Transport.** C'est la page qui pilote l'horloge : elle demande un pas au serveur toutes les `1000 / vitesse` ms. Pause = plus de demandes ; pas à pas = une demande. Il n'y a pas de WebSocket.
 - **Lancement en une commande** : `python -m serveur` depuis la racine du projet (fichier `serveur.py`, décision de l'utilisateur, 2026-11-24 ; avant : `python -m epic3_visionneuse.serveur`), puis on ouvre la page indiquée.
 
 **Une interface qui grandit avec le moteur** (décision du 2026-11-20). Plutôt qu'une interface faite d'un bloc à la fin, une visionneuse est livrée juste après les données : elle affiche le réseau et les plans des stations, et se recharge après chaque modification d'un fichier JSON. Chaque epic suivant ajoute ensuite ce qu'il faut pour voir son travail : itinéraires, puis simulation, puis incendie. Pourquoi : un plan mal saisi ou un algorithme faux se repère bien plus vite à l'œil que dans un test. Le moteur reste pur : seuls `epic3_visionneuse/serveur/` et `epic3_visionneuse/web/` grandissent.
 
-**Design super simple** (même décision) : une page claire et sobre, sans recherche graphique. L'ancien design system de l'autre projet n'est pas repris.
+**Design.** D'abord « super simple » (même décision : une page claire et sobre, sans recherche graphique). Remplacé le 2026-12-10, pour l'interface finale (epic 7), par une charte illustrée : stations dessinées en isométrique à partir de leur plan, coupe transparente au zoom, panneaux d'information, ciel animé. Elle est fixée dans `epic7_interface/DESIGN.md`, et sa maquette est dans `epic7_interface/maquette/`.
 
 **Écartés.** Dash Cytoscape : plus maintenu depuis 2 ans. sigma.js : son rendu WebGL et sa compilation sont superflus pour 80 nœuds. vis-network : pas de nœuds composés. D3 : trop bas niveau pour le délai. NiceGUI : n'a pas de composant de graphe, il aurait fallu intégrer Cytoscape quand même.
 
@@ -126,7 +126,7 @@ Champs facultatifs ajoutés, tous justifiés :
 - Au chargement, chaque nœud d'une station est **préfixé par l'identifiant de la station** (`A:LAB1`) : deux stations peuvent ainsi employer les mêmes noms internes sans collision.
 - Une connexion (un tunnel) relie le **sas** d'une station au sas d'une autre. Les sas servent d'interface entre le graphe intérieur et le réseau.
 - Les attributs exigés par la consigne pour une connexion (capacité, longueur, accessibilité) sont `capacite_max`, `longueur` et `pmr`.
-- **Vue macro** : on contracte chaque station en un seul nœud. Elle sert à l'affichage du réseau, où Cytoscape regroupe les nœuds d'une station dans une boîte, et à la discussion du rapport. Aucune fonction du moteur ne la calcule (retirée le 2026-11-24, faute d'usage hors des tests).
+- **Vue macro** : on contracte chaque station en un seul nœud. Elle sert à l'affichage du réseau, où chaque station est dessinée d'un bloc avec ses nœuds (une boîte Cytoscape jusqu'à l'epic 6, une station illustrée depuis l'epic 7), et à la discussion du rapport. Aucune fonction du moteur ne la calcule (retirée le 2026-11-24, faute d'usage hors des tests).
 - **Les nœuds sources sont les sas** (décision du 2026-11-20) : chaque station a deux sas, par lesquels les visiteurs arrivent de l'extérieur en s'amarrant, et par lesquels ils repartent. Le réseau n'a donc pas de point d'arrivée à part : la liste `sources`, restée vide, a été retirée du format et du code (décision de l'utilisateur, 2026-11-29).
 - **Toutes les arêtes sont bidirectionnelles** dans nos plans (même décision). Le champ `sens` reste dans le format imposé. Le graphe de navigation et les itinéraires savent traiter une arête `unique`, mais pas les distances d'évacuation : elles comptent sur des arêtes bidirectionnelles pour se passer du graphe inversé (décision de l'utilisateur, 2026-11-24). Un plan avec une arête `unique` fausserait l'évacuation.
 

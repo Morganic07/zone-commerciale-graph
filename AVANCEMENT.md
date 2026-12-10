@@ -83,7 +83,7 @@ Pour voir les plans et le réseau dès maintenant. Design **super simple** (déc
 
 ## Epic 7 — Interface finale
 
-- [ ] **7.1 Indicateurs et démonstration.** Rangée d'indicateurs (visiteurs, occupation maximale, sauvés, piégés, durée d'évacuation) et courbe des personnes encore à bord ; `README.md` avec l'installation, le lancement et la démonstration.
+- [x] **7.1 Indicateurs et démonstration.** Rangée d'indicateurs (présents à bord, sauvés, piégés, durée d'évacuation) et courbe des personnes encore à bord ; `README.md` avec l'installation, le lancement et la démonstration. L'indicateur « occupation maximale » est retiré de la rangée (décision de l'utilisateur, 2026-12-10, avec la charte `epic7_interface/DESIGN.md`) : l'occupation se lit nœud par nœud sur le graphe, du cyan au jaune, et module par module dans le panneau de chaque station.
   *Critère :* sur une machine propre, l'installation et le lancement en suivant le README suffisent ; une journée calme, l'affluence au maximum, puis un feu allumé près d'un sas se jouent jusqu'au bout sans erreur dans la console ; les indicateurs suivent la simulation.
 
 ## Epic 8 — Graphe des propriétés

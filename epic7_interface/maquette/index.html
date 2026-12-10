@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stations — maquette de l'interface</title>
+  <!-- ?v= : à changer à chaque modification, pour que le navigateur ne garde pas l'ancienne version -->
+  <link rel="stylesheet" href="style.css?v=7">
+</head>
+<body>
+  <svg id="ciel" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+
+  <main class="plan">
+    <svg id="scene" aria-label="Les trois stations et leurs tunnels"></svg>
+  </main>
+
+  <header class="haut">
+    <div class="colonne-gauche">
+      <div class="barre" aria-label="Vue">
+        <button id="mode-graphe" class="cartouche bascule" aria-pressed="false">
+          <span class="libelle">Mode graphe</span><span class="valeur">non</span>
+        </button>
+      </div>
+      <nav class="coin" aria-label="Outils">
+        <button class="violet">Outils</button>
+        <button class="violet">Réglages</button>
+        <button class="violet" aria-label="Aide">?</button>
+      </nav>
+    </div>
+    <div class="barre" aria-label="Statistiques">
+      <div class="cartouche"><span class="valeur">212</span><span class="libelle">Présents</span></div>
+      <div class="cartouche"><span class="valeur">0</span><span class="libelle">Sauvés</span></div>
+      <div class="cartouche"><span class="valeur">0</span><span class="libelle">Piégés</span></div>
+      <div class="cartouche"><span class="valeur">–</span><span class="libelle">Durée d'évacuation</span></div>
+    </div>
+  </header>
+
+  <aside class="hud-panneau courbe" aria-label="Personnes encore à bord">
+    <h2>Encore à bord</h2>
+    <svg viewBox="0 0 260 120" class="courbe-svg" aria-hidden="true">
+      <path d="M14,104 H252 M14,104 V12" stroke="#3E6BFF" stroke-width="2.5" fill="none"/>
+      <path d="M14,6 l-5,8 h10z" fill="#3E6BFF"/>
+      <path d="M14,92 C50,90 70,40 104,34 S150,30 170,56 S220,98 250,100" stroke="#FFFFFF" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M14,104 C60,104 90,100 120,82 S180,40 250,30" stroke="#5DFFF1" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <circle cx="104" cy="34" r="5" fill="#3E6BFF"/><circle cx="170" cy="56" r="5" fill="#3E6BFF"/>
+      <circle cx="120" cy="82" r="5" fill="#5DFFF1"/><circle cx="250" cy="30" r="5" fill="#5DFFF1"/>
+    </svg>
+    <p class="legende"><span class="trait blanc"></span>à bord <span class="trait cyan"></span>sauvés</p>
+  </aside>
+
+  <footer class="barre barre-bas">
+    <button class="jaune">Lancer</button>
+    <button class="jaune minuscule">1 pas</button>
+    <button class="jaune carre" aria-label="Recommencer">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M20 3v6h-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <button class="orange">Allumer un feu</button>
+    <div class="cartouche"><span class="libelle">Vitesse</span><span class="valeur">5 pas/s</span></div>
+    <label class="cartouche"><span class="libelle">Affluence</span><span class="valeur curseur"><input type="range" min="0" max="60" value="30" aria-label="Affluence"> 30/min</span></label>
+    <div class="cartouche"><span class="libelle">Fauteuils</span><span class="valeur">10 %</span></div>
+  </footer>
+
+  <script src="iso.js?v=2"></script>
+  <script src="stations.js?v=2"></script>
+  <script src="app.js?v=2"></script>
+</body>
+</html>
